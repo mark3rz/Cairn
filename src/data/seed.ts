@@ -176,7 +176,7 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
         : [])
 
     const documents: DocumentItem[] = docPlans.map((d, j) => {
-      const at = d.daysAgo ?? sp.enteredDaysAgo - span * (0.2 + 0.15 * j)
+      const at = d.daysAgo ?? (def.id === 'inbound' ? sp.enteredDaysAgo - 0.01 : sp.enteredDaysAgo - span * (0.2 + 0.15 * j))
       const by = d.by ?? (d.slot === 'pitch_email' || d.slot === 'pitch_deck' ? SYSTEM_ID : plan.ownerId)
       log({ at: daysAgo(at, now), by, kind: 'upload', stage: def.id, text: `Uploaded ${d.name}` })
       return {

@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 Owner: Mark Dillemuth and team
-Status: Building (Layers 1 and 2 done)
+Status: Building (Layers 1 to 3 done)
 
 This is the canonical record for Cairn. When anything conflicts with it (a prompt, a chat, a README), this file wins. Update it whenever a decision or the build status changes.
 
@@ -170,7 +170,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: app loads, nav works, state survives refresh, reset restores seed.
 - [x] **Layer 2: Board.** Table, monograms, SLA colors, filters, search, sort.
   Check: nine seed deals show, filters work, day counts correct.
-- [ ] **Layer 3: Company page.** Header, stage bar, stage panel, upload, approval gating, read-only past stages, activity log.
+- [x] **Layer 3: Company page.** Header, stage bar, stage panel, upload, approval gating, read-only past stages, activity log.
   Check: approve enables only when slots are filled; approving moves the deal and updates the board.
 - [ ] **Layer 4: Inbox and intake.** Email view, mocked processing, editable fields, create deal.
   Check: running intake creates Parcelwise at Inbound with day 0 and routes to its page.
@@ -205,6 +205,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Fieldnote is seeded as a portfolio company (Close approved, $2M deployed); the board shows 5 active, 2 passed, 2 portfolio | Matches "$3.5M deployed" and "nine seed deals"; Fieldnote cannot be both active and closed |
 | 2026-12-17 | Orchard Foods sits at day 11 in Screen (red) and Tessel Health at day 24 in Diligence (amber) | Demo shows both timing colors on the board |
 | 2026-12-17 | Current-stage pills on the board count as one orange element type, even though each active row has one | The spec requires an orange pill per current stage; the three-element cap is applied per element type |
+| 2026-12-17 | Move back clears the earlier stage's approval and keeps all documents; only the owner sees it enabled (others get a tooltip). Uploads use a real file picker but store only name, size, uploader and time | Keeps the paper trail honest without real file storage |
 | 2026-12-17 | Passed and portfolio deals stop their day counters at the pass or close date (read from the activity log), and sort last on "longest in stage" | A closed deal has no live stage clock; no data model change needed |
 
 ## 14. Open questions
@@ -216,4 +217,5 @@ Build in order. Do not start a layer until the previous one passes its checks.
 ## 15. Change log
 
 - 2026-12-17: Created Source of Truth and CLAUDE.md. No code written yet.
+- 2026-12-17: Layer 3 company page built: header numbers, stage bar, stage panel (documents, summary, next steps, approval gated on required slots with a tooltip), read-only past stages, pass and move-back dialogs, activity log. Checked in a browser.
 - 2026-12-17: Layer 1 (Vite, Tailwind v4 with tokens, router, top bar, settings menu, persisted store, seed, reset) and Layer 2 (board with SLA colors, filters, search, sort) built and checked in a browser.
