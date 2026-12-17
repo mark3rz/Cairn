@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 Owner: Mark Dillemuth and team
-Status: Pre-build (Layer 0)
+Status: Building (Layers 1 and 2 done)
 
 This is the canonical record for Cairn. When anything conflicts with it (a prompt, a chat, a README), this file wins. Update it whenever a decision or the build status changes.
 
@@ -166,9 +166,9 @@ Plus two passed deals (Market, Valuation) and one earlier portfolio company ($1.
 
 Build in order. Do not start a layer until the previous one passes its checks.
 
-- [ ] **Layer 1: Foundation.** Vite, Tailwind, tokens, Inter, router, top bar and logo, store with seed and persistence, reset.
+- [x] **Layer 1: Foundation.** Vite, Tailwind, tokens, Inter, router, top bar and logo, store with seed and persistence, reset.
   Check: app loads, nav works, state survives refresh, reset restores seed.
-- [ ] **Layer 2: Board.** Table, monograms, SLA colors, filters, search, sort.
+- [x] **Layer 2: Board.** Table, monograms, SLA colors, filters, search, sort.
   Check: nine seed deals show, filters work, day counts correct.
 - [ ] **Layer 3: Company page.** Header, stage bar, stage panel, upload, approval gating, read-only past stages, activity log.
   Check: approve enables only when slots are filled; approving moves the deal and updates the board.
@@ -199,6 +199,13 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Intake is mocked, live Claude is an optional toggle | Demo must not depend on an API call |
 | 2026-12-17 | No send capability anywhere | Highest-harm action; enforce in the tools, not by instruction |
 | 2026-12-17 | Fund set to $100M with $1M to $3M checks | Placeholder, change if the team has a real number |
+| 2026-12-17 | Lint uses oxlint (the current Vite template default) instead of ESLint; `npm run lint` fails on warnings | Faster, one dev dependency, same check |
+| 2026-12-17 | Inter loads from Google Fonts with a system fallback, no font package | No new dependency; app still works offline with the fallback |
+| 2026-12-17 | Seed dates are built relative to today on first load and on reset | Day counts and SLA colors look the same on any demo day |
+| 2026-12-17 | Fieldnote is seeded as a portfolio company (Close approved, $2M deployed); the board shows 5 active, 2 passed, 2 portfolio | Matches "$3.5M deployed" and "nine seed deals"; Fieldnote cannot be both active and closed |
+| 2026-12-17 | Orchard Foods sits at day 11 in Screen (red) and Tessel Health at day 24 in Diligence (amber) | Demo shows both timing colors on the board |
+| 2026-12-17 | Current-stage pills on the board count as one orange element type, even though each active row has one | The spec requires an orange pill per current stage; the three-element cap is applied per element type |
+| 2026-12-17 | Passed and portfolio deals stop their day counters at the pass or close date (read from the activity log), and sort last on "longest in stage" | A closed deal has no live stage clock; no data model change needed |
 
 ## 14. Open questions
 
@@ -209,3 +216,4 @@ Build in order. Do not start a layer until the previous one passes its checks.
 ## 15. Change log
 
 - 2026-12-17: Created Source of Truth and CLAUDE.md. No code written yet.
+- 2026-12-17: Layer 1 (Vite, Tailwind v4 with tokens, router, top bar, settings menu, persisted store, seed, reset) and Layer 2 (board with SLA colors, filters, search, sort) built and checked in a browser.
