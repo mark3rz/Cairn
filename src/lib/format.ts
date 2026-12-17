@@ -19,6 +19,8 @@ export function initials(name: string): string {
   return letters.toUpperCase()
 }
 
+/** 50%, and one decimal under 10% so 3.5% does not read as 4%. */
 export function percent(value: number): string {
-  return `${Math.round(value * 100)}%`
+  const pct = value * 100
+  return pct > 0 && pct < 10 ? `${pct.toFixed(1).replace(/\.0$/, '')}%` : `${Math.round(pct)}%`
 }

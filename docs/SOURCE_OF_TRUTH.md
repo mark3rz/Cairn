@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 Owner: Mark Dillemuth and team
-Status: Building (Layers 1 to 4 done, live intake pending a decision)
+Status: Building (Layers 1 to 5 done)
 
 This is the canonical record for Cairn. When anything conflicts with it (a prompt, a chat, a README), this file wins. Update it whenever a decision or the build status changes.
 
@@ -174,7 +174,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: approve enables only when slots are filled; approving moves the deal and updates the board.
 - [x] **Layer 4: Inbox and intake.** Email view, mocked processing, editable fields, create deal.
   Check: running intake creates Parcelwise at Inbound with day 0 and routes to its page.
-- [ ] **Layer 5: Fund view.** Tiles and two charts computed from the store.
+- [x] **Layer 5: Fund view.** Tiles and two charts computed from the store.
   Check: numbers update when a deal closes or is passed.
 - [ ] **Layer 6: Polish.** Empty states, hover and focus, orange audit, confirm dialogs, 1024px sanity, page titles.
   Check: full demo path runs with no errors; `npm run build` and `npm run lint` pass.
@@ -206,6 +206,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Orchard Foods sits at day 11 in Screen (red) and Tessel Health at day 24 in Diligence (amber) | Demo shows both timing colors on the board |
 | 2026-12-17 | Current-stage pills on the board count as one orange element type, even though each active row has one | The spec requires an orange pill per current stage; the three-element cap is applied per element type |
 | 2026-12-17 | Move back clears the earlier stage's approval and keeps all documents; only the owner sees it enabled (others get a tooltip). Uploads use a real file picker but store only name, size, uploader and time | Keeps the paper trail honest without real file storage |
+| 2026-12-17 | Fund tiles: capital in play = proposed checks on active deals; average days per stage = mean of every approved stage (entered to approved); pass rate = passed / (passed + portfolio) | Each is computed from the store, so it moves when a deal closes or passes |
+| 2026-12-17 | Charts are single-series ink bars with no orange, no legend, and value labels | Keeps the orange budget for the logo and the primary button |
 | 2026-12-17 | Passed and portfolio deals stop their day counters at the pass or close date (read from the activity log), and sort last on "longest in stage" | A closed deal has no live stage clock; no data model change needed |
 
 ## 14. Open questions
@@ -217,6 +219,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 ## 15. Change log
 
 - 2026-12-17: Created Source of Truth and CLAUDE.md. No code written yet.
+- 2026-12-17: Layer 5 fund view built: five tiles, funnel, passes by reason, table by vertical. Checked that closing Northgrid and passing Lattice Pay updates every number.
 - 2026-12-17: Layer 4 inbox built: email view, mocked intake with a short animation, editable fields with reasons, claims to check, approve and create. Parcelwise lands at Inbound, day 0, with the pitch email and deck filled in its slots. Checked in a browser.
 - 2026-12-17: Layer 3 company page built: header numbers, stage bar, stage panel (documents, summary, next steps, approval gated on required slots with a tooltip), read-only past stages, pass and move-back dialogs, activity log. Checked in a browser.
 - 2026-12-17: Layer 1 (Vite, Tailwind v4 with tokens, router, top bar, settings menu, persisted store, seed, reset) and Layer 2 (board with SLA colors, filters, search, sort) built and checked in a browser.
