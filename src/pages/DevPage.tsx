@@ -1,12 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import AgentDrawer from '../components/dev/AgentDrawer'
+import CallLog from '../components/dev/CallLog'
 import CatalogPanel from '../components/dev/CatalogPanel'
+import TestBench from '../components/dev/TestBench'
 import FeedbackInbox from '../components/dev/FeedbackInbox'
 import HealthBadge from '../components/dev/HealthBadge'
 import NetworkMap from '../components/dev/NetworkMap'
 import StatTile from '../components/fund/StatTile'
-import { CATALOG, ENV_LABEL, REPO_URL } from '../data/agentRegistry'
+import { CATALOG, ENV_LABEL } from '../data/agentRegistry'
+import { hasImpl } from '../lib/agents/steps'
+import { liveEngine } from '../lib/claude'
 import { personName } from '../data/seed'
 import { stageDef, stageIndex } from '../data/stages'
 import type { AgentEnv, StageId } from '../data/types'
@@ -30,15 +34,17 @@ export default function DevPage() {
   const feedback = useCairn((s) => s.feedback)
   const changes = useCairn((s) => s.agentChanges)
   const installAgent = useCairn((s) => s.installAgent)
+  const testRuns = useCairn((s) => s.testRuns)
+  const [includeDemo, setIncludeDemo] = useState(true)
   const [params, setParams] = useSearchParams()
   const [env, setEnv] = useState<AgentEnv | 'all'>('all')
   const openId = params.get('agent')
 
   const stats = useMemo(() => {
     const m = new Map<string, AgentStats>()
-    for (const a of registry) m.set(a.id, agentStats(a, history, companies, feedback, now))
+    for (const a of registry) m.set(a.id, agentStats(a, history, companies, feedback, now, { includeDemo, testRuns }))
     return m
-  }, [registry, history, companies, feedback, now])
+  }, [registry, history, companies, feedback, now, includeDemo, testRuns])
 
   const live = registry.filter((a) => !a.retired)
   const leads = live.filter((a) => a.role === 'lead')
@@ -89,19 +95,21 @@ export default function DevPage() {
         <div className="eyebrow">Dev view</div>
         <h1 className="title text-3xl">Agents</h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-500">
-          Investors see one agent per stage. Behind each one is a pipeline of step agents in prod, test and dev. Usage and
-          feedback here come from the board, and replies go back to it. Usage before today is demo history. Code lives in{' '}
-          <a href={REPO_URL} target="_blank" rel="noreferrer noopener" className="link-secondary">
-            GitHub
-          </a>
-          .
+          Investors see one agent per stage. Behind each one is a pipeline of step agents in prod, test and dev. Every Cairn
+          agent here is real code: it runs on the built-in mock, or calls Claude when live agents are on (
+          {liveEngine() ? `set up: ${liveEngine() === 'api' ? 'API key' : 'Claude Code login'}` : 'not set up on this computer'}). Usage and
+          feedback come from the board, and replies go back to it.
         </p>
+        <label className="mt-2 inline-flex items-center gap-2 text-xs text-ink-700">
+          <input type="checkbox" className="h-3.5 w-3.5 accent-ink-900" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} />
+          Include 30 days of demo history (made-up usage so the charts have shape). Off shows only runs made in this app.
+        </label>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatTile label="Investor runs, 30 days" value={String(runs)} detail={`Across ${leads.length} stage agents`} />
         <StatTile label="Output kept" value={decided ? percent(kept / decided) : '-'} detail={`${kept} accepted of ${decided} reviewed`} />
-        <StatTile label="Prod cost, 30 days" value={formatCost(prodCost)} detail="Estimated at Claude Opus 5.5 list price" />
+        <StatTile label="Prod cost, 30 days" value={formatCost(prodCost)} detail={`All ${runs} runs across every deal${includeDemo ? ', demo history included' : ''}. Opus 5.5 list price.`} />
         <StatTile label="Poor returns" value={String(poor)} detail="Agents under 50% kept or thumbs up" />
         <StatTile label="New feedback" value={String(openFeedback)} detail="Waiting for a reply" />
       </div>
@@ -135,7 +143,10 @@ export default function DevPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <section className="card overflow-x-auto p-5">
           <h2 className="section-heading">Reliability and load</h2>
-          <p className="text-xs text-ink-500">Worst first. Kept is the share of runs whose output an investor accepted. Cost uses list price per run.</p>
+          <p className="text-xs text-ink-500">
+            Worst first. Kept is the share of runs whose output an investor accepted. Tokens are averages per run: measured from live
+            runs, or a planning estimate (marked est.) until an agent has run live. Cost uses list price.
+          </p>
           <table className="mt-3 w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-line text-ink-500">
@@ -157,13 +168,22 @@ export default function DevPage() {
                   <tr key={a.id} className="group cursor-pointer border-b border-line last:border-b-0 hover:bg-subtle" onClick={() => setOpen(a.id)}>
                     <td className="py-2 pr-2">
                       <span className={`group-hover-link text-ink-900 ${a.role === 'lead' ? 'font-extrabold' : 'font-semibold'}`}>{a.name}</span>
-                      <span className="block text-[11px] text-ink-500">{stageDef(a.stage).label}</span>
+                      <span className="block text-[11px] text-ink-500">
+                        {stageDef(a.stage).label}
+                        {!hasImpl(a.id) && a.role === 'step' && ' · Demo, no code'}
+                      </span>
                     </td>
                     <td className="py-2 pr-2 text-ink-700">{ENV_LABEL[a.env]}</td>
-                    <td className="py-2 pr-2 text-right text-ink-900">{s.runs}</td>
+                    <td className="py-2 pr-2 text-right text-ink-900">
+                      {s.runs}
+                      {includeDemo && s.realRuns > 0 && <span className="block text-[11px] text-ink-500">{s.realRuns} real</span>}
+                    </td>
                     <td className="py-2 pr-2 text-right text-ink-900">{s.acceptRate === null ? '-' : percent(s.acceptRate)}</td>
                     <td className="py-2 pr-2 text-right text-ink-900">{s.upRate === null || s.up + s.down < 3 ? '-' : percent(s.upRate)}</td>
-                    <td className="py-2 pr-2 text-right text-ink-700">{formatTokens(a.tokensIn + a.tokensOut)}</td>
+                    <td className="py-2 pr-2 text-right text-ink-700">
+                      {formatTokens(s.avgIn + s.avgOut)}
+                      <span className="block text-[11px] text-ink-500">{s.tokensMeasured ? `measured, ${s.liveRuns} live` : 'est.'}</span>
+                    </td>
                     <td className="py-2 pr-2 text-right text-ink-700">{formatCost(s.costPerRun)}</td>
                     <td className="py-2 pr-2 text-xs text-ink-500">{a.connectors.join(', ') || '-'}</td>
                     <td className="py-2">
@@ -179,6 +199,22 @@ export default function DevPage() {
       </div>
 
       <FeedbackInbox />
+
+      <TestBench />
+
+      <CallLog />
+
+      <section className="card p-5">
+        <div className="flex items-center gap-2">
+          <h2 className="section-heading">GitHub</h2>
+          <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500">Demo</span>
+        </div>
+        <p className="mt-1 max-w-3xl text-sm text-ink-700">
+          Cairn's own agents live in Cairn's GitHub repository, so the source links and pre-filled issues here point there. A fund running
+          Cairn would connect its own GitHub, write its own agents in that repository, and see them appear here in dev, then promote them
+          to test and prod. Issues open on GitHub for a person to submit; Cairn never posts to GitHub itself.
+        </p>
+      </section>
 
       <section className="card p-5">
         <h2 className="section-heading">Change log</h2>

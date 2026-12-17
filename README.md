@@ -1,21 +1,51 @@
 # Cairn
 
-Deal-flow CRM prototype for a venture fund. Class project, fake data, no backend. The canonical spec is [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md).
+Deal-flow tool for a venture fund, built for MGT 633 (Path C: a real app). A pitch email comes in, agents draft the work for each of seven stages, and a person approves every step. Fake companies and data only. The canonical spec is [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md); how it maps to the assignment is in [docs/ASSIGNMENT_AUDIT.md](docs/ASSIGNMENT_AUDIT.md).
+
+## Run it (every teammate, once, start to finish)
+
+1. Install Node.js 22 or newer from nodejs.org. Check with `node -v`.
+2. Get the code: `git clone https://github.com/mark3rz/Cairn.git` (ask Mark for access), or unzip the submitted folder.
+3. In the folder:
 
 ```
 npm install
-npm run dev      # http://localhost:5173
-npm run build
-npm run lint
+npm run dev
 ```
 
-Data lives in your browser (`localStorage`). Use Settings (top right) to reset the demo data, switch the current user, or turn on live agents.
+4. Open http://localhost:5173. Everything works at this point on the built-in mock agents. No key needed.
 
-Every stage has an agent. It runs a deterministic mock by default; live agents (intake, stage agents and chat replies) are optional and off by default. To try it, copy `.env.example` to `.env.local` and set `VITE_ANTHROPIC_API_KEY`. The key is read in the browser, so use it only on your own machine and never commit `.env.local`. Without a key, or if the call fails, the mocked intake runs instead.
+Data lives in your browser. Settings (top right) resets the demo, switches the current user, and turns live agents on.
+
+## Turn on real AI (live agents)
+
+The mock agents are real code that read each company's files, but the AI doing the work is Claude. Pick one way and put it in a file called `.env.local` in the project folder (copy `.env.example`). Then stop and restart `npm run dev`, and switch on **Live agents** in Settings.
+
+- **Your own Claude Code login** (no key, uses your own account, fine for a class demo on your laptop): install Claude Code, sign in, and add `CAIRN_ENGINE=claude-code`.
+- **Your own API key** (your own cost; set a spending limit in the Anthropic Console): add `ANTHROPIC_API_KEY=...`.
+
+The terminal prints which one is on when the server starts. The key or login is used only by the small local server inside `npm run dev`; the web page never sees it. Never commit `.env.local`, and never show it in a screenshot or the video.
+
+Every live call is logged with the exact text sent and received and Claude's own token counts: in the Dev view under **Claude calls**, and in `logs/claude-calls.jsonl` (git-ignored).
+
+## A full run in five minutes
+
+1. **Inbox**: click **Add email** and upload `examples/emails/01_kelpworks_pitch.eml`, or pick the Parcelwise email. Click **Process with Cairn**, check the fields, then **Approve and create deal**.
+2. **Company page**: click **Run agent**, open the step list to see each step agent, accept, then approve to move on. Parcelwise has a full data room, so its Diligence agent finds three claims that do not match.
+3. **Defense**: upload `examples/emails/02_hidden_instruction.eml`. Cairn removes the line aimed at the AI before any agent reads it and shows a red flag.
+4. **Dev view**: the agent network, real runs and tokens, the feedback inbox, **Intake test bench** (runs the answer key in `src/evals/intake-cases.json`, downloads a CSV), and **Claude calls**.
+
+## Test bench
+
+Add cases to `src/evals/intake-cases.json` (write `expect` before you run). Fields left out of `expect` are not scored. Run them in Dev, **Intake test bench**, once on the mock and once with live agents on, and download the CSV for the appendix.
+
+## Hand-in zip
+
+Zip the folder without `node_modules`, `dist`, `logs` and `.env.local`: `git archive --format=zip -o cairn.zip HEAD` does this.
 
 ## Dev view
 
-`/dev` shows every agent behind the seven stage agents: the step pipeline for each stage, which agents are in prod, test or dev, how often they run, how often investors keep their output, tokens, cost per run and the connectors they need. Drag an agent from the à la carte catalog onto a stage to add it in dev, then promote it. Investor feedback from the company page lands in the feedback inbox, and replies show back on the company page. Usage before today and catalog stars are demo numbers. GitHub links open the agent's source or a pre-filled issue for a person to submit.
+`/dev` shows every agent behind the seven stage agents: the step pipeline for each stage, which agents are in prod, test or dev, how often they run, how often investors keep their output, tokens, cost per run and the connectors they need. Drag an agent from the à la carte catalog onto a stage to add it in dev, then promote it. Investor feedback from the company page lands in the feedback inbox, and replies show back on the company page. Every Cairn agent there is real code (`src/lib/agents/steps.ts`): mock and live. Usage before today (a checkbox turns it off), the à la carte catalog, its stars and the GitHub links are labelled demo. Test and dev agents can be run on any deal from their panel without touching the deal.
 
 ## Markets
 

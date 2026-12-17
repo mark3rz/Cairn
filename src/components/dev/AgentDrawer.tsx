@@ -12,7 +12,9 @@ import { formatDate } from '../../lib/time'
 import { useCairn } from '../../store/useCairn'
 import Button from '../ui/Button'
 import Modal from '../ui/Modal'
+import { hasImpl } from '../../lib/agents/steps'
 import HealthBadge from './HealthBadge'
+import StepTester from './StepTester'
 
 const NEXT: Record<AgentEnv, AgentEnv | null> = { dev: 'test', test: 'prod', prod: null }
 const PREV: Record<AgentEnv, AgentEnv | null> = { prod: 'test', test: 'dev', dev: null }
@@ -40,6 +42,8 @@ export default function AgentDrawer({ agent, stats, feedback, onClose }: Props) 
   const next = NEXT[agent.env]
   const prev = PREV[agent.env]
   const replaces = agent.replaces ? registry.find((a) => a.id === agent.replaces) : undefined
+  const runnable = agent.role === 'step' && hasImpl(agent.id)
+  const demoOnly = agent.role === 'step' && !hasImpl(agent.id)
   const data = stats.perDay.map((runs, i) => ({ i, runs, label: `${stats.perDay.length - 1 - i} days ago` }))
 
   return (
@@ -52,7 +56,7 @@ export default function AgentDrawer({ agent, stats, feedback, onClose }: Props) 
       </p>
 
       <div className="grid grid-cols-2 gap-4 rounded-card border border-line p-4 sm:grid-cols-4">
-        <Fact label="Runs, 30 days" value={String(stats.runs)} />
+        <Fact label="Runs, 30 days" value={`${stats.runs}${stats.realRuns ? ` (${stats.realRuns} real)` : ''}`} />
         <Fact label="Output kept" value={stats.acceptRate === null ? '-' : percent(stats.acceptRate)} />
         <Fact label="Thumbs up" value={stats.upRate === null ? '-' : `${percent(stats.upRate)} of ${stats.up + stats.down}`} />
         <div>
@@ -61,7 +65,10 @@ export default function AgentDrawer({ agent, stats, feedback, onClose }: Props) 
             <HealthBadge health={stats.health} />
           </div>
         </div>
-        <Fact label="Tokens per run" value={`${formatTokens(agent.tokensIn)} in, ${formatTokens(agent.tokensOut)} out`} />
+        <Fact
+          label={stats.tokensMeasured ? `Tokens per run (measured, ${stats.liveRuns} live)` : 'Tokens per run (estimate)'}
+          value={`${formatTokens(stats.avgIn)} in, ${formatTokens(stats.avgOut)} out`}
+        />
         <Fact label="Cost per run" value={formatCost(stats.costPerRun)} />
         <Fact label="Cost, 30 days" value={formatCost(stats.cost)} />
         <Fact label="Connectors" value={agent.connectors.join(', ') || 'None'} />
@@ -87,8 +94,16 @@ export default function AgentDrawer({ agent, stats, feedback, onClose }: Props) 
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <p className="mt-1 text-xs text-ink-500">Includes bundled demo history plus runs made on the board.</p>
+        <p className="mt-1 text-xs text-ink-500">Runs made in this app, plus demo history when that box is ticked on the dev page.</p>
       </div>
+
+      {demoOnly && (
+        <p className="rounded-card border border-line bg-subtle p-3 text-sm text-ink-700">
+          <span className="font-semibold text-ink-900">Demo agent.</span> À la carte agents show how a fund would add agents from other
+          publishers. This one has no code behind it, so it cannot run or move past dev.
+        </p>
+      )}
+      {runnable && <StepTester agent={agent} />}
 
       <div>
         <div className="eyebrow">Investor feedback</div>
@@ -112,10 +127,15 @@ export default function AgentDrawer({ agent, stats, feedback, onClose }: Props) 
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <div className="flex flex-wrap gap-3 text-sm">
-          <a href={sourceUrl(agent.sourcePath)} target="_blank" rel="noreferrer noopener" className="link-secondary inline-flex items-center gap-1">
-            Source on GitHub <ExternalLink size={12} />
-          </a>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500" title="Links go to Cairn's own repository. A fund would connect its own GitHub for its own agents.">
+            GitHub demo
+          </span>
+          {!demoOnly && (
+            <a href={sourceUrl(agent.sourcePath)} target="_blank" rel="noreferrer noopener" className="link-secondary inline-flex items-center gap-1">
+              Source <ExternalLink size={12} />
+            </a>
+          )}
           {next && (
             <a
               href={promotionIssueUrl(agent, next)}
@@ -138,7 +158,7 @@ export default function AgentDrawer({ agent, stats, feedback, onClose }: Props) 
               </Button>
             )}
             {next && (
-              <Button size="sm" onClick={() => moveAgent(agent.id, 'promote')}>
+              <Button size="sm" disabled={demoOnly} title={demoOnly ? 'Demo agent: no code behind it' : undefined} onClick={() => moveAgent(agent.id, 'promote')}>
                 Promote to {ENV_LABEL[next]}
               </Button>
             )}

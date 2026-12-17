@@ -2,22 +2,25 @@ import type { AgentEnv, RegistryAgent, StageId } from './types'
 
 export const REPO_URL = 'https://github.com/mark3rz/Cairn'
 
-const MOCK = 'src/lib/agents/mock.ts'
-const LIVE = 'src/lib/agents/live.ts'
+const STEPS = 'src/lib/agents/steps.ts'
+const RUN = 'src/lib/agents/run.ts'
 
 type Seed = Omit<RegistryAgent, 'version' | 'order' | 'origin' | 'env' | 'role' | 'sourcePath' | 'tokensIn' | 'tokensOut' | 'connectors'> &
   Partial<Pick<RegistryAgent, 'version' | 'origin' | 'env' | 'sourcePath' | 'connectors' | 'replaces'>>
 
-/** Average tokens per run [in, out]. Leads only route, so most tokens sit in their steps. */
+/**
+ * Planning estimate of tokens per run [in, out], sized for a real data room (the bundled examples are smaller).
+ * Leads and plain-code steps make no model call, so they are zero. Live runs replace these with measured counts.
+ */
 const TOKENS: Record<string, [number, number]> = {
-  intake: [1200, 300], 'intake.classify': [3500, 200], 'intake.extract': [9000, 900], 'intake.route': [2500, 150],
-  thesis: [1500, 300], 'thesis.onepager': [14000, 1800], 'thesis.score': [8000, 900],
-  call: [1500, 300], 'call.bio': [6000, 900], 'call.transcript': [28000, 2500], 'call.questions': [12000, 1200],
-  diligence: [2500, 500], 'diligence.filer': [9000, 600], 'diligence.claims': [42000, 2200], 'diligence.references': [16000, 1400],
+  intake: [0, 0], 'intake.classify': [3500, 200], 'intake.extract': [9000, 900], 'intake.route': [2500, 150],
+  thesis: [0, 0], 'thesis.onepager': [14000, 1800], 'thesis.score': [8000, 900],
+  call: [0, 0], 'call.bio': [6000, 900], 'call.transcript': [28000, 2500], 'call.questions': [12000, 1200],
+  diligence: [0, 0], 'diligence.filer': [0, 0], 'diligence.claims': [42000, 2200], 'diligence.references': [16000, 1400],
   'diligence.market': [12000, 2600], 'diligence.request': [8000, 1500], 'diligence.captable': [11000, 1300], 'diligence.market_v2': [30000, 3800],
-  memo: [2000, 400], 'memo.write': [55000, 5000], 'memo.terms': [9000, 900], 'memo.reserves': [3000, 300],
-  terms: [1500, 300], 'terms.draft': [12000, 3500], 'terms.diff': [15000, 800],
-  closing: [1200, 300], 'closing.checklist': [7000, 1500], 'closing.wire': [3000, 200],
+  memo: [0, 0], 'memo.write': [55000, 5000], 'memo.terms': [9000, 900], 'memo.reserves': [0, 0],
+  terms: [0, 0], 'terms.draft': [12000, 3500], 'terms.diff': [15000, 800],
+  closing: [0, 0], 'closing.checklist': [7000, 1500], 'closing.wire': [0, 0],
 }
 
 /** Connectors each agent needs once Cairn connects to real systems. Today all inputs are bundled files. */
@@ -34,7 +37,7 @@ function pipeline(stage: StageId, lead: Seed, steps: Seed[]): RegistryAgent[] {
     origin: 'cairn',
     env: 'prod',
     version: 1,
-    sourcePath: role === 'lead' ? LIVE : MOCK,
+    sourcePath: role === 'lead' ? RUN : STEPS,
     tokensIn: TOKENS[a.id]?.[0] ?? 5000,
     tokensOut: TOKENS[a.id]?.[1] ?? 800,
     connectors: CONNECTORS[a.id] ?? [],
@@ -75,7 +78,6 @@ export const SEED_REGISTRY: RegistryAgent[] = [
       does: 'Recomputes ownership after the round and flags option pool math that does not add up.',
       origin: 'internal',
       env: 'test',
-      sourcePath: 'src/data/agentRegistry.ts',
     },
     {
       id: 'diligence.market_v2',

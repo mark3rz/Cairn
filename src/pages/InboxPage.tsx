@@ -4,6 +4,7 @@ import EmailList from '../components/inbox/EmailList'
 import EmailView from '../components/inbox/EmailView'
 import IntakeForm from '../components/inbox/IntakeForm'
 import ProcessingSteps from '../components/inbox/ProcessingSteps'
+import UploadEmail from '../components/inbox/UploadEmail'
 import Button from '../components/ui/Button'
 import type { InboundEmail } from '../data/types'
 import { runIntake } from '../lib/intake'
@@ -81,12 +82,19 @@ export default function InboxPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="title text-3xl">Inbox</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          {newCount} new in deals@alderpeak.example. Cairn reads each email and proposes a deal. You approve it. Cairn never replies.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="title text-3xl">Inbox</h1>
+          <p className="mt-1 text-sm text-ink-500">
+            {newCount} new in deals@alderpeak.example. Cairn reads each email and proposes a deal. You approve it. Cairn never replies.
+          </p>
+        </div>
+        <UploadEmail onAdded={(e) => setSelectedId(e.id)} />
       </div>
+      <p className="rounded-card border border-line bg-subtle px-3 py-2 text-xs text-ink-700">
+        <span className="font-semibold text-ink-900">Demo inbox.</span> Emails here are bundled examples plus any you add. In production
+        Cairn would connect read-only to the fund's Outlook or Gmail deal inbox, and would still never send.
+      </p>
 
       {email ? (
         <div className="grid items-start gap-6 lg:grid-cols-[260px_1fr]">

@@ -19,9 +19,13 @@ export default function CatalogPanel({ installedKeys, onInstall }: Props) {
 
   return (
     <section className="card p-5">
-      <h2 className="section-heading">À la carte agents</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="section-heading">À la carte agents</h2>
+        <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500">Demo</span>
+      </div>
       <p className="text-xs text-ink-500">
-        Ranked by stars across funds (demo counts). Drag one onto a stage in the map, or pick a stage. New agents start in dev.
+        Demo: shows how a fund would add agents other funds use. Publishers, stars and fund counts are made up, and these agents have no
+        code, so they stay in dev. Drag one onto a stage in the map, or pick a stage.
       </p>
       <ul className="mt-3 divide-y divide-line">
         {items.map((c) => {

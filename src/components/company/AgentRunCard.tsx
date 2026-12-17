@@ -7,6 +7,7 @@ import { formatDateTime } from '../../lib/time'
 import { personName } from '../../data/seed'
 import Markdown from '../ui/Markdown'
 import DocViewer from '../ui/DocViewer'
+import TraceList from '../dev/TraceList'
 
 interface Props {
   run: AgentRun
@@ -25,6 +26,7 @@ export default function AgentRunCard({ run, stage }: Props) {
         {run.source === 'live' ? 'Claude' : 'Mock agent'} · started by {personName(run.startedBy)}, {formatDateTime(run.at)}
       </div>
       {run.note && <p className="rounded-card bg-subtle px-3 py-2 text-xs text-ink-700">{run.note}</p>}
+      {run.trace && run.trace.length > 0 && <TraceList trace={run.trace} />}
 
       <div>
         <div className="eyebrow">Summary</div>

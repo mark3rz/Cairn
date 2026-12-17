@@ -66,7 +66,7 @@ function FeedbackRow({ f, registry }: { f: AgentFeedback; registry: RegistryAgen
             rel="noreferrer noopener"
             className="link-tertiary inline-flex items-center gap-1 text-xs"
           >
-            GitHub issue <ExternalLink size={11} />
+            GitHub issue (demo) <ExternalLink size={11} />
           </a>
           {!editing && (
             <Button size="sm" variant="quiet" onClick={() => setEditing(true)}>

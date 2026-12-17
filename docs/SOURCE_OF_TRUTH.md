@@ -37,6 +37,7 @@ It is a class prototype for Topics in Advanced Management (Yale SOM), built in o
 - Phase 2: suggested follow-on reserves per deal and in total, from editable reserve ratios by entry round. Fund size (up to $10B), check range, and each deal's round (Seed to Pre-IPO) are editable.
 - Phase 2: a Markets page that tracks 18 emerging markets (topics, each tied to a fund vertical or "outside our verticals") by daily Hacker News stories and comments, flags spikes and rising trends, and calls out flagged markets that no deal on the board covers. Headlines come from Firecrawl news search. The data is a bundled snapshot that a scheduled GitHub Action rebuilds daily (`npm run markets:refresh` by hand).
 - Phase 3: a Dev view (`/dev`) of every agent behind the seven stage agents. Each stage agent is a lead that runs a pipeline of step agents (Diligence runs six). Agents live in prod, test or dev; the map shows them by stage and env, with runs, kept rate, thumbs up rate, tokens, cost per run, connectors and a health flag. An à la carte catalog of agents, ranked by stars across funds, can be dragged onto a stage (it lands in dev) and promoted to test, then prod. Investors rate a run on the board (thumbs, comment, idea for a new agent); the dev team replies, links feedback to an agent, and the reply and status show back on the board. GitHub is linked through source links and pre-filled issues a person submits.
+- Phase 4 (hand-off for MGT 633, Path C): step agents are real code with a mock and a live prompt each; live calls go through a local server so no key reaches the page; email upload in the Inbox; a hidden-instruction filter; an intake test bench with an answer key; a log of every real Claude call with its text and token counts.
 
 **Out of scope (do not build)**
 - Real email, calendar, CRM, or data room connections. (Data rooms are fictional files bundled with the app.)
@@ -94,6 +95,8 @@ Every agent: reads only this company's email, deck, data room, accepted document
 
 Phase 3: behind each stage agent is a pipeline of step agents, defined in `src/data/agentRegistry.ts`. A run records which prod steps it used. Investors only ever see the one stage agent; the Dev view shows the steps, their env (prod, test, dev), usage, cost and feedback. Only prod steps run for investors.
 
+Phase 4: step agents live in `src/lib/agents/steps.ts`. Each has a deterministic mock and its own live prompt; a few are plain code in both modes (data room filer, reserve calculator, wire checker). The lead runs its prod steps in order, each seeing earlier steps' output, and joins their summaries. Every run records a trace per step: engine, tokens (measured from Claude's usage when live, estimated for the mock), time. Catalog agents have no code: they can sit in dev but cannot run or be promoted.
+
 ## 6. Data model
 
 Source of truth for types is `src/data/types.ts`. Summary:
@@ -105,6 +108,7 @@ Source of truth for types is `src/data/types.ts`. Summary:
 - **Verticals**: Fintech, Health, Climate, AI Infra, Consumer, Industrial.
 - Phase 2 additions: **Company** gains deck, dataRoom, chat, agentInstructions. **StageRecord** gains agentRuns. **DocumentItem** gains optional content and source (upload, intake, agent, data room) so drafted documents can be read in the app. **InboundEmail** is now a list, each with an optional deck and a status (new, created, archived). **Company** gains round (Seed, Series A, Series B, Series C, Growth, Pre-IPO). A store-level **FundConfig** holds name, size, vintage, check range and reserve ratios.
 - Phase 3 additions: **AgentRun** gains steps. Store-level **RegistryAgent** (id, name, stage, role lead or step, env prod/test/dev, origin cairn/internal/catalog, version, tokens in and out, connectors, replaces, retired), **AgentFeedback** (run, company, rating, comment, idea, status new/in_dev/shipped/declined, dev reply, linked agent), **AgentChange** (prod change log), demo **agentHistory** (30 days of runs per agent) and starred catalog keys. Store version 3; older saved data resets to the seed.
+- Phase 4 additions: **AgentRun** gains trace (StepTrace per step). Store gains callLog (last 30 real Claude calls with exact text and tokens) and testRuns (step agents run from the dev view). Uploaded emails are InboundEmail items with a rule-based mock proposal. Store version 4.
 
 Changing this model requires a decision log entry.
 
@@ -119,6 +123,7 @@ Changing this model requires a decision log entry.
 - Phase 2 additions: the board gains a Reserve column and a total; the company page gains the stage agent panel, a company chat, the deck and data room, round, and suggested reserve; documents with content open in a viewer; the inbox lists five emails; the fund view gains a reserves tile and Fund settings.
 - **Dev** (`/dev`): tiles (investor runs, output kept, prod cost, poor returns, new feedback); an agent network map with seven stage columns, lead then steps, env filter and a drop zone per stage; a reliability and load table, worst first; the à la carte catalog; the investor feedback inbox with Respond and GitHub issue links; the prod change log. Clicking an agent opens a drawer with stats, a daily runs chart, its feedback, GitHub source, and Promote, Back, Retire. `?agent=` opens one directly (the board links there).
 - **Board side of the feedback loop**: the stage agent panel shows how many steps run and the cost per run, asks for feedback on the latest decided run, lists "What changed" (prod changes for that stage) and "Your feedback" with its status and the dev reply.
+- Phase 4: Inbox gains **Add email** (upload .eml or .txt, or paste) and a demo banner (production would connect read-only to Outlook or Gmail); intake shows a red flag when lines aimed at an AI were removed. Run cards list each step agent with tokens. The dev view gains a demo-history checkbox, measured-versus-estimated tokens, "Try it on a deal" for any step agent, the **Intake test bench**, **Claude calls**, and a GitHub (demo) note; the catalog and GitHub links are labelled demo.
 - **Settings menu**: reset demo data, toggle live agents (intake, stage agents, chat replies), switch current user.
 
 ## 8. Design system (canonical)
@@ -222,6 +227,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
 - [x] **Phase 3: Dev view.** Agent registry with step pipelines and envs, usage and cost, catalog with stars and drag and drop, promote and retire, feedback from the board, replies back to the board, GitHub links.
   Check: dragging a catalog agent onto Diligence installs it in dev; promoting Cap table checker to prod logs a change and shows on Tessel Health's panel; feedback given on Tessel Health shows in the Dev inbox. Checked in a browser with no console errors; build and lint pass.
+- [x] **Phase 4: Hand-off.** Real step agents, local Claude server (API key or Claude Code login), email upload, injection filter, test bench, call log, README and assignment audit.
+  Check: mock path runs Parcelwise from email to IC review; with a stand-in API on the local server, intake and stage agents run live with per-step token counts, the call log fills, and the hidden-instruction email is flagged; bench runs 3 of 3. A real key and Claude Code login were not available here.
 
 ## 12. Demo path
 
@@ -272,6 +279,11 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Feedback issues leave out the company name | Deal names stay out of a shared tracker (keep deals separate) |
 | 2026-12-17 | Usage before today, catalog stars and fund counts, and publishers are demo numbers; runs made in the app add to them. Cost per run = tokens at Claude Opus 5.5 list price ($4 in, $20 out per million) | There is no real usage yet; the numbers show the shape of the view |
 | 2026-12-17 | Health: Poor returns under 50% kept or thumbs up, Watch under 70%, otherwise Reliable; agents with too few runs show New | Simple and explainable in a demo |
+| 2026-12-17 | Live calls go through a local server inside `npm run dev` (`server/claudeProxy.ts`); the page holds no key. Engines: own API key, or `CAIRN_ENGINE=claude-code` on the user's own Claude Code login with tools off. Supersedes the browser key | The assignment says a key must never be in a web page; Claude Code login lets teammates run real agents without a key |
+| 2026-12-17 | Every step agent is real code with a mock and a live prompt; lead summaries join step summaries with no extra call; catalog agents have no code and cannot leave dev | Mark: "for this project, the agents need to be real"; catalog and GitHub may stay demo if labelled |
+| 2026-12-17 | Lines in an email that address an AI are removed in code before any agent reads them, and shown to the person | A defense enforced in code, as the assignment asks |
+| 2026-12-17 | Inbox upload takes .eml or text; the mock proposal is rule-based extraction; production would connect read-only to Outlook or Gmail | Mark asked for upload, highlighted as the stand-in for a mail connection |
+| 2026-12-17 | Intake test bench reads `src/evals/intake-cases.json`; ships with 3 example cases, the team writes the rest of the answer key | Mark asked not to have his deliverables written for him; the answer key must be written before running |
 
 ## 14. Open questions
 
@@ -280,6 +292,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 - ~~Do we want the live intake toggle at all?~~ Decided: keep it (see decision log).
 
 ## 15. Change log
+
+- 2026-12-17: Phase 4 hand-off: real step agents, local Claude server with API key or Claude Code engine, call log, email upload, injection filter, intake test bench, demo labels, README and docs/ASSIGNMENT_AUDIT.md. Browser-checked in mock mode and live against a stand-in API.
 
 - 2026-12-17: Phase 3 Dev view built: agent registry with step pipelines, prod/test/dev, usage, tokens, cost and connectors, à la carte catalog with stars and drag and drop, promote and retire, investor feedback on the board with replies back, GitHub links. Checked in a browser; build and lint pass.
 

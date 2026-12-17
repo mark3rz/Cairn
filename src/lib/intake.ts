@@ -1,4 +1,6 @@
 import type { InboundEmail } from '../data/types'
+import { estimateTokens, hasLiveEngine } from './claude'
+import { quarantine } from './injection'
 import type { IntakeFields } from '../store/useCairn'
 
 export interface IntakeResult {
@@ -10,10 +12,15 @@ export interface IntakeResult {
   claims: string[]
   introBy: string | null
   source: 'mock' | 'live'
+  /** Lines removed because they spoke to an AI. Shown to the person as a flag. */
+  quarantined?: string[]
+  /** Real counts from the API for live runs; an estimate for the mock. */
+  tokens?: { input: number; output: number; estimated: boolean }
 }
 
+/** True when the local server has a live engine (API key or Claude Code login). */
 export function hasLiveKey(): boolean {
-  return Boolean(import.meta.env.VITE_ANTHROPIC_API_KEY)
+  return hasLiveEngine()
 }
 
 /** Mocked intake agent. Deterministic, reads only the one email it is given. */
@@ -38,6 +45,7 @@ export function mockIntake(email: InboundEmail): IntakeResult {
     claims: m.claims,
     introBy: m.introBy,
     source: 'mock',
+    tokens: { input: estimateTokens(email.body), output: 300, estimated: true },
   }
 }
 
@@ -50,8 +58,14 @@ export interface IntakeRun {
 }
 
 /** Runs intake for one email. Always resolves: any live failure falls back to the mock. */
-export async function runIntake(email: InboundEmail, live: boolean): Promise<IntakeRun> {
-  const delay = new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
+export async function runIntake(email: InboundEmail, live: boolean, delayMs = MOCK_DELAY_MS): Promise<IntakeRun> {
+  const run = await runIntakeInner(email, live, delayMs)
+  const { removed } = quarantine(email.body)
+  return removed.length ? { ...run, result: { ...run.result, quarantined: removed } } : run
+}
+
+async function runIntakeInner(email: InboundEmail, live: boolean, delayMs: number): Promise<IntakeRun> {
+  const delay = new Promise((resolve) => window.setTimeout(resolve, delayMs))
   if (live && hasLiveKey()) {
     try {
       const { liveIntake } = await import('./liveIntake')

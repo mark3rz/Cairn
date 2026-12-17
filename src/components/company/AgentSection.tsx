@@ -55,7 +55,7 @@ export default function AgentSection({ company, stage }: Props) {
     setRunning(true)
     try {
       const input = buildInput(company, stage, fund, inbox)
-      const result = await runAgent(input, live, currentUserId, steps.map((a) => a.id))
+      const result = await runAgent(input, live, currentUserId, steps)
       addAgentRun(company.id, stage, result)
     } finally {
       setRunning(false)
@@ -81,8 +81,8 @@ export default function AgentSection({ company, stage }: Props) {
               Reads: {agent.reads.join(', ')}, and this company's chat. {custom ? 'Using your edited instructions.' : ''}
             </p>
             <p className="mt-0.5 text-xs text-ink-500">
-              Runs {steps.length} {steps.length === 1 ? 'step' : 'steps'} · about {formatTokens(load.tokensIn + load.tokensOut)} tokens,{' '}
-              {formatCost(load.cost)} a run ·{' '}
+              Runs {steps.length} step {steps.length === 1 ? 'agent' : 'agents'} · planned {formatTokens(load.tokensIn + load.tokensOut)} tokens,{' '}
+              {formatCost(load.cost)} a run when live ·{' '}
               <Link to={`/dev?agent=${agent.id}`} className="link-tertiary">
                 Dev view
               </Link>

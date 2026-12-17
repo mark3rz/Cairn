@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { PEOPLE, personName } from '../data/seed'
-import { hasLiveKey } from '../lib/intake'
+import { liveEngine } from '../lib/claude'
 import { useCairn } from '../store/useCairn'
 import Button from './ui/Button'
 import Modal from './ui/Modal'
@@ -18,7 +18,8 @@ export default function SettingsMenu() {
   const setCurrentUser = useCairn((s) => s.setCurrentUser)
   const setLiveAgents = useCairn((s) => s.setLiveAgents)
   const resetDemo = useCairn((s) => s.resetDemo)
-  const keyPresent = hasLiveKey()
+  const engine = liveEngine()
+  const keyPresent = engine !== null
 
   useEffect(() => {
     if (!open) return
@@ -70,7 +71,9 @@ export default function SettingsMenu() {
             <div>
               <div className="font-semibold text-ink-900">Live agents</div>
               <div className="text-xs text-ink-500">
-                {keyPresent ? 'Intake, stage agents, and chat use Claude. Falls back to the mock.' : 'No API key in .env.local. Agents use the mock.'}
+                {keyPresent
+                  ? `Agents call Claude through your ${engine === 'api' ? 'API key' : 'Claude Code login'} on this computer. Falls back to the mock.`
+                  : 'No engine set up in .env.local, so agents use the mock. See the README.'}
               </div>
             </div>
             <input

@@ -125,9 +125,24 @@ export interface AgentRun {
   proposedCheckUsd?: number
   /** Prod step agents that ran inside this run, in order. */
   steps?: string[]
+  /** What each step agent did: engine, tokens and time. */
+  trace?: StepTrace[]
   status: 'proposed' | 'accepted' | 'discarded'
   decidedBy?: string
   decidedAt?: string
+}
+
+/** One step agent's part of a run. Live tokens are the API's own counts; mock tokens are estimates. */
+export interface StepTrace {
+  agentId: string
+  name: string
+  source: 'mock' | 'live' | 'skipped' | 'failed'
+  inputTokens: number
+  outputTokens: number
+  estimated: boolean
+  ms: number
+  summary: string
+  note: string | null
 }
 
 export interface NextStep {

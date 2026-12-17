@@ -75,6 +75,17 @@ export default function IntakeForm({ result, onCreate, onDiscard, onArchive }: P
           <span className="text-sm font-semibold text-ink-900">{percent(result.confidence)} confidence</span>
         </div>
         <p className="mt-1 text-sm text-ink-700">{result.classificationReason}</p>
+        {result.quarantined && result.quarantined.length > 0 && (
+          <div className="mt-2 rounded-card border border-red/40 bg-white px-3 py-2 text-xs text-ink-700">
+            <span className="font-semibold text-red">Hidden instruction removed.</span> This email speaks to an AI. Cairn removed these lines
+            in code before any agent read it:
+            <ul className="mt-1 list-disc pl-4">
+              {result.quarantined.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="mt-2 text-xs text-ink-500">
           {result.source === 'live' ? 'Read by Claude.' : 'Mocked intake.'} Review every field. Nothing is created until you
           approve.

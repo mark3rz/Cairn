@@ -1,67 +1,102 @@
 import { agentFor } from '../../data/agents'
 import { stageDef } from '../../data/stages'
-import type { AgentRun, DraftDoc } from '../../data/types'
-import { hasLiveKey } from '../intake'
+import type { AgentRun, RegistryAgent, StepTrace } from '../../data/types'
+import { estimateTokens, hasLiveEngine } from '../claude'
 import { newId } from '../id'
+import { packetText } from './context'
 import type { AgentInput } from './context'
-import { mockAgent } from './mock'
+import { STEP_IMPLS, leadSummary } from './steps'
+import type { StepContext, StepOutput } from './steps'
 
-const MOCK_DELAY_MS = 1400
+const MOCK_DELAY_MS = 900
 
-/**
- * Runs the stage agent. Always resolves: a failed live run falls back to the mock and says so.
- * `steps` are the prod step agents for the stage, recorded on the run for the dev view.
- */
-export async function runAgent(input: AgentInput, live: boolean, startedBy: string, steps: string[] = []): Promise<AgentRun> {
-  const delay = new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
-  let source: AgentRun['source'] = 'mock'
-  let note: string | null = live && !hasLiveKey() ? 'Live agents are on but no API key is set, so the mock ran.' : null
-  let output = mockAgent(input)
+/** Runs one step agent. Always resolves: a failed live call falls back to the mock and says so on the trace. */
+export async function runStep(agent: RegistryAgent, ctx: StepContext, live: boolean): Promise<{ output: StepOutput; trace: StepTrace }> {
+  const impl = STEP_IMPLS[agent.id]
+  const started = Date.now()
+  const base = { agentId: agent.id, name: agent.name }
+  if (!impl) {
+    const why = 'Demo agent: no code behind it yet, so it did not run.'
+    return { output: { summary: why, findings: [], drafts: [], nextSteps: [], skipped: why }, trace: { ...base, source: 'skipped', inputTokens: 0, outputTokens: 0, estimated: false, ms: 0, summary: why, note: null } }
+  }
 
-  if (live && hasLiveKey()) {
+  let note: string | null = null
+  if (live && hasLiveEngine() && !impl.codeOnly) {
     try {
-      const { liveAgent } = await import('./live')
-      const [result] = await Promise.all([liveAgent(input), delay])
-      output = result
-      source = 'live'
-      if (input.stage === 'diligence') {
-        // Data room files are filed as they are, never rewritten by the model.
-        const filed: DraftDoc[] = input.company.dataRoom
-          .filter((f) => f.slot)
-          .map((f) => ({ slot: f.slot, name: f.name, content: f.content, fromDataRoom: true }))
-        output = { ...output, drafts: [...filed, ...output.drafts] }
+      const { liveStep } = await import('./live')
+      const { output, reply } = await liveStep(agent, impl, ctx)
+      return {
+        output,
+        trace: { ...base, source: 'live', inputTokens: reply.inputTokens, outputTokens: reply.outputTokens, estimated: false, ms: reply.ms, summary: output.summary, note: null },
       }
     } catch (err) {
-      console.warn(`${agentFor(input.stage).name} live run failed, using the mock`, err)
-      note = 'The live run failed, so the mock ran instead.'
-    }
-  }
-  if (source === 'mock') {
-    await delay
-    if (input.instructionsEdited || input.chatNotes.length) {
-      note = [note, 'Mock run: your instructions and chat context are listed in each draft. Turn on live agents for Claude to act on them.']
-        .filter(Boolean)
-        .join(' ')
+      console.warn(`${agent.name} live run failed, using the mock`, err)
+      note = `Live call failed (${err instanceof Error ? err.message : 'error'}), so the mock ran.`
     }
   }
 
-  // Keep only slots that belong to this stage.
+  const output = impl.mock(ctx)
+  const sent = impl.codeOnly ? 0 : estimateTokens(packetText(ctx.input)) + 400
+  const received = impl.codeOnly ? 0 : estimateTokens(JSON.stringify({ s: output.summary, f: output.findings, d: output.drafts.filter((d) => !d.fromDataRoom) }))
+  return {
+    output,
+    trace: {
+      ...base,
+      source: output.skipped ? 'skipped' : 'mock',
+      inputTokens: output.skipped ? 0 : sent,
+      outputTokens: output.skipped ? 0 : received,
+      estimated: true,
+      ms: Date.now() - started,
+      summary: output.summary,
+      note: [impl.codeOnly ? 'Plain code, no model needed.' : null, note, output.note ?? null].filter(Boolean).join(' ') || null,
+    },
+  }
+}
+
+/**
+ * Runs the stage agent: its prod step agents in order, each seeing what the earlier steps found.
+ * Always resolves. Only prod steps run here; test and dev steps run from the dev view.
+ */
+export async function runAgent(input: AgentInput, live: boolean, startedBy: string, steps: RegistryAgent[] = []): Promise<AgentRun> {
+  const delay = new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
+  const prior = new Map<string, StepOutput>()
+  const trace: StepTrace[] = []
+  for (const step of steps) {
+    const { output, trace: t } = await runStep(step, { input, prior }, live)
+    prior.set(step.id, output)
+    trace.push(t)
+  }
+  await delay
+
+  const parts = [...prior.values()]
+  const anyLive = trace.some((t) => t.source === 'live')
+  const failed = trace.filter((t) => t.note?.startsWith('Live call failed')).length
+  const notes: string[] = []
+  if (live && !hasLiveEngine()) notes.push('Live agents are on but no engine is set up (see README), so the mock ran.')
+  if (failed) notes.push(`${failed} step${failed === 1 ? '' : 's'} fell back to the mock.`)
+  if (!anyLive && (input.instructionsEdited || input.chatNotes.length)) notes.push('Mock run: your instructions and chat context are listed in each draft. Turn on live agents for Claude to act on them.')
+  if (!steps.length) notes.push('No prod step agents in this stage. Add or promote one in the dev view.')
+
+  // Keep only slots that belong to this stage, and drop duplicate drafts for the same slot (last step wins).
   const slots = new Set(stageDef(input.stage).slots.map((s) => s.id))
-  const drafts = output.drafts.map((d) => (d.slot && !slots.has(d.slot) ? { ...d, slot: null } : d))
+  const drafts = parts.flatMap((p) => p.drafts).map((d) => (d.slot && !slots.has(d.slot) ? { ...d, slot: null } : d))
+  const deduped = drafts.filter((d, i) => !d.slot || drafts.findLastIndex((x) => x.slot === d.slot) === i)
+  const check = parts.map((p) => p.proposedCheckUsd).find((v) => v)
 
   return {
     id: newId('run'),
     agentId: agentFor(input.stage).id,
     startedBy,
     at: new Date().toISOString(),
-    source,
-    note,
-    summary: output.summary,
-    findings: output.findings,
-    drafts,
-    nextSteps: output.nextSteps,
-    steps,
-    ...(output.proposedCheckUsd ? { proposedCheckUsd: output.proposedCheckUsd } : {}),
+    source: anyLive ? 'live' : 'mock',
+    note: notes.join(' ') || null,
+    summary: leadSummary(parts) || 'Nothing to do at this stage.',
+    findings: parts.flatMap((p) => p.findings),
+    drafts: deduped,
+    nextSteps: [...new Set(parts.flatMap((p) => p.nextSteps))],
+    steps: steps.map((s) => s.id),
+    trace,
+    ...(check ? { proposedCheckUsd: check } : {}),
     status: 'proposed',
   }
 }

@@ -22,8 +22,11 @@ import type {
   Round,
   StageId,
   StageRecord,
+  StepTrace,
   Vertical,
 } from '../data/types'
+import { hasImpl } from '../lib/agents/steps'
+import type { CallRecord } from '../lib/claude'
 import { formatUsd } from '../lib/format'
 import { newId, slugify } from '../lib/id'
 import { canApprove, isEditable } from '../lib/rules'
@@ -59,6 +62,10 @@ interface CairnState {
   agentChanges: AgentChange[]
   /** Catalog items this fund starred. */
   starred: string[]
+  /** Real Claude calls made from this browser, newest first: exact text sent and received, token counts. */
+  callLog: CallRecord[]
+  /** Step agents run by hand from the dev view (test and dev agents included). */
+  testRuns: TestRun[]
 
   approveStage: (companyId: string, note?: string) => void
   passCompany: (companyId: string, reason: PassReason, note?: string) => void
@@ -83,12 +90,28 @@ interface CairnState {
   moveAgent: (id: string, direction: 'promote' | 'demote') => void
   retireAgent: (id: string) => void
   toggleStar: (key: string) => void
+  recordCall: (call: CallRecord) => void
+  addTestRun: (run: TestRun) => void
+  addInboundEmail: (email: InboundEmail) => void
 
   setCompanyRound: (companyId: string, round: Round) => void
   updateFund: (patch: Partial<FundConfig>) => void
   setCurrentUser: (userId: string) => void
   setLiveAgents: (on: boolean) => void
   resetDemo: () => void
+}
+
+/** One step agent run from the dev view against one company. Never touches the company's stages. */
+export interface TestRun {
+  id: string
+  agentId: string
+  companyId: string
+  at: string
+  by: string
+  summary: string
+  findings: AgentRun['findings']
+  drafts: { name: string; slot: string | null; content: string }[]
+  trace: StepTrace
 }
 
 export interface NewAgentInput {
@@ -129,6 +152,8 @@ function seedState() {
     feedback: makeSeedFeedback(now),
     agentChanges: makeSeedChanges(now),
     starred: [] as string[],
+    callLog: [] as CallRecord[],
+    testRuns: [] as TestRun[],
   }
 }
 
@@ -475,6 +500,8 @@ export const useCairn = create<CairnState>()(
           if (!agent || agent.role === 'lead') return
           const env = direction === 'promote' ? NEXT_ENV[agent.env] : PREV_ENV[agent.env]
           if (!env) return
+          // Demo agents (no code behind them) can be tried in dev but never reach test or prod.
+          if (direction === 'promote' && !hasImpl(id)) return
           const now = new Date().toISOString()
           const toProd = env === 'prod'
           const linked = toProd ? state.feedback.filter((f) => f.linkedAgentId === id && f.status !== 'shipped') : []
@@ -512,6 +539,10 @@ export const useCairn = create<CairnState>()(
         toggleStar: (key) =>
           set((state) => ({ starred: state.starred.includes(key) ? state.starred.filter((k) => k !== key) : [...state.starred, key] })),
 
+        recordCall: (call) => set((state) => ({ callLog: [call, ...state.callLog].slice(0, 30) })),
+        addTestRun: (run) => set((state) => ({ testRuns: [run, ...state.testRuns].slice(0, 50) })),
+        addInboundEmail: (email) => set((state) => ({ inbox: [email, ...state.inbox] })),
+
         setCompanyRound: (companyId, round) => update(companyId, (c) => void (c.round = round)),
         updateFund: (patch) => set((state) => ({ fund: { ...state.fund, ...patch } })),
         setCurrentUser: (userId) => set({ currentUserId: userId }),
@@ -522,7 +553,7 @@ export const useCairn = create<CairnState>()(
     {
       name: 'cairn-demo',
       storage: createJSONStorage(() => localStorage),
-      version: 3,
+      version: 4,
       // Older saved demos predate the agent network; start them fresh.
       migrate: () => ({ ...seedState(), currentUserId: DEFAULT_USER_ID, liveAgents: false }) as unknown as CairnState,
     },
