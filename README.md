@@ -15,10 +15,12 @@ Every stage has an agent. It runs a deterministic mock by default; live agents (
 
 ## Markets
 
-The Markets page reads `src/data/markets.json`, a snapshot. To rebuild it, add `FIRECRAWL_API_KEY` to `.env.local` and run:
+The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal on the board covers.
+
+The snapshot in the repo has simulated history, marked on the page. A GitHub Action (`.github/workflows/markets-daily.yml`) refreshes it every day at 11:00 UTC once this branch is on `main`; its first run backfills real counts. Add a `FIRECRAWL_API_KEY` repository secret for headlines. To refresh by hand, put the key in `.env.local` and run:
 
 ```
 npm run markets:refresh
 ```
 
-It counts weekly Hacker News stories and comments per vertical (HN Algolia API, no key) and pulls recent headlines from Firecrawl news search. It runs in Node, so the Firecrawl key never reaches the browser.
+The script runs in Node, so the Firecrawl key never reaches the browser.

@@ -35,7 +35,7 @@ It is a class prototype for Topics in Advanced Management (Yale SOM), built in o
 - Optional live intake toggle, off by default, falls back to the mock.
 - Phase 2: one agent per stage (section 5a), a company chat for context and agent instructions, an example inbox of several pitch emails each with a fake deck you can open, and example data rooms with planted mismatches.
 - Phase 2: suggested follow-on reserves per deal and in total, from editable reserve ratios by entry round. Fund size (up to $10B), check range, and each deal's round (Seed to Pre-IPO) are editable.
-- Phase 2: a Markets page with an attention index per fund vertical (weekly Hacker News stories and comments) and recent headlines from Firecrawl news search, read from a bundled snapshot that `npm run markets:refresh` rebuilds.
+- Phase 2: a Markets page that tracks 18 emerging markets (topics, each tied to a fund vertical or "outside our verticals") by daily Hacker News stories and comments, flags spikes and rising trends, and calls out flagged markets that no deal on the board covers. Headlines come from Firecrawl news search. The data is a bundled snapshot that a scheduled GitHub Action rebuilds daily (`npm run markets:refresh` by hand).
 
 **Out of scope (do not build)**
 - Real email, calendar, CRM, or data room connections. (Data rooms are fictional files bundled with the app.)
@@ -110,7 +110,8 @@ Changing this model requires a decision log entry.
 - **Company** (`/company/:id`): header with monogram, key numbers. Stage bar of seven stones (completed black with check, current orange and larger, future outlined). Stage panel with Documents (required checklist plus file list and upload), Summary, Next steps, Approval. Collapsible activity log.
 - **Fund** (`/fund`): five tiles (Active deals, Capital deployed vs fund size, Capital in play, Average days per stage, Pass rate), a funnel chart, a passes-by-reason chart, a table by vertical.
 - **Inbox** (`/inbox`): email on the left, extracted fields on the right. "Process with Cairn" runs the mocked intake with a short animation. User edits fields, then "Approve and create deal".
-- **Markets** (`/markets`): one card per vertical with weekly mentions over 12 weeks (shared scale), last week, change against the prior four weeks, and active deals in that vertical. Click a card for its headlines.
+- **Markets** (`/markets`): "Markets we may be missing" (flagged, no matching deal) and "Moving in markets we cover" (flagged, with a matching deal); a detail chart of daily mentions with the 7-day average and spike days marked, the deals that match, and the vertical's headlines; a grid of all topics as sparklines. A banner and shading mark simulated history.
+- **Signals**: a spike is a day in the last 7 that is at least twice its trailing 28-day mean and three deviations above it (and at least 5 mentions). Rising is the last 28 days at 1.3x or more of the 28 before. A topic is covered when an active or portfolio deal's name or one-liner contains one of its keywords. Topics live in `src/data/market-topics.json`.
 - Phase 2 additions: the board gains a Reserve column and a total; the company page gains the stage agent panel, a company chat, the deck and data room, round, and suggested reserve; documents with content open in a viewer; the inbox lists five emails; the fund view gains a reserves tile and Fund settings.
 - **Settings menu**: reset demo data, toggle live agents (intake, stage agents, chat replies), switch current user.
 
@@ -211,8 +212,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: Parcelwise runs from email through Screen with the intake and thesis fit agents; accepting files drafts into slots and enables approve.
 - [x] **Phase 2: Reserves and fund settings.** Round per deal, reserve ratios, Reserve column and total on the board, reserves tile, Fund settings up to $10B.
   Check: changing the fund size to $10B updates the header; reserves follow the ratios.
-- [x] **Phase 2: Markets.** Attention cards, headlines, snapshot, refresh script.
-  Check: page loads from the snapshot with no key; hover shows weekly counts.
+- [x] **Phase 2: Markets.** Emerging-market topics, daily counts, spike and rising flags, "not on our board" call-out, headlines, snapshot, refresh script, daily GitHub Action.
+  Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
 
 ## 12. Demo path
 
@@ -250,6 +251,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Charts are single-series ink bars with no orange, no legend, and value labels | Keeps the orange budget for the logo and the primary button |
 | 2026-12-17 | Fund team uses real names: Mark Dillemuth (default user, Partner), Emily Judge and Mariajosé Pineda González (Associates) replace Mei Lin; Priya, Daniel and Tom stay. Founders and companies stay fictional | Mark asked for it; guardrail 3 is narrowed for the team only |
 | 2026-12-17 | Suggested reserve = check (or deployed) x reserve ratio for the entry round; ratios and fund size (to $10B) are editable; every deal carries a round from Seed to Pre-IPO | Mark wants the tool to work for funds up to $10B from seed to pre-IPO |
+| 2026-12-17 | Markets moves to 18 emerging-market topics, counted daily, with spike and rising flags and a "not on our board" call-out; a GitHub Action refreshes it every day at 11:00 UTC and commits the snapshot. Supersedes the weekly per-vertical index below | Mark wants to see movement in markets the fund may not know about yet, run daily |
+| 2026-12-17 | History is simulated until the first real refresh, at Mark's request (Firecrawl credits were low). The snapshot carries `simulatedThrough`; the page shows a banner and shades those days; the first run backfills real counts. Real headlines are kept; no headline is ever made up | Mark asked to fill the past with made-up data; labelling it keeps the demo honest |
 | 2026-12-17 | Markets attention index = weekly Hacker News stories and comments per vertical query, not web traffic; headlines from Firecrawl news search; data is a bundled snapshot rebuilt by `npm run markets:refresh` with `FIRECRAWL_API_KEY` in `.env.local` | Real traffic data needs a paid provider; HN counts are free and public. The script runs in Node so the Firecrawl key never reaches the browser |
 | 2026-12-17 | Markets shows real public headlines (titles, sources, links). This is the one place with real-world names; it never feeds deal agents | Mark asked for market news; deals stay fictional and separate |
 | 2026-12-17 | The first snapshot covers Fintech, Health and Climate counts and Climate headlines only; the other verticals say "not pulled yet" | Firecrawl credits ran low while pulling it; the refresh script fills the rest |
@@ -263,6 +266,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 - ~~Do we want the live intake toggle at all?~~ Decided: keep it (see decision log).
 
 ## 15. Change log
+
+- 2026-12-17: Markets reworked into a daily emerging-market tracker with spike and trend flags, simulated history until the first real run, and a daily GitHub Action.
 
 - 2026-12-17: Phase 2 built: stage agents with editable instructions, accept or discard, company chat, deck and data room viewers, five example emails, team names, rounds, reserves, fund settings, Markets page with a Firecrawl snapshot and refresh script. Checked in a browser (Parcelwise from email to Screen with agents, fund size to $10B, markets hover); build and lint pass. Live agents untested here (no key).
 

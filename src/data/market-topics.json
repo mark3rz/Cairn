@@ -1,0 +1,20 @@
+[
+  { "id": "stablecoins", "label": "Stablecoin payments", "vertical": "Fintech", "query": "stablecoin", "keywords": ["stablecoin"] },
+  { "id": "embedded-finance", "label": "Embedded payments", "vertical": "Fintech", "query": "embedded payments", "keywords": ["embedded payments", "embedded finance"] },
+  { "id": "wage-access", "label": "Earned wage access", "vertical": "Fintech", "query": "earned wage access", "keywords": ["earned wage", "wage access"] },
+  { "id": "glp1", "label": "GLP-1 care", "vertical": "Health", "query": "GLP-1", "keywords": ["glp-1", "weight loss"] },
+  { "id": "remote-monitoring", "label": "Remote patient monitoring", "vertical": "Health", "query": "remote patient monitoring", "keywords": ["remote monitoring", "patient monitoring"] },
+  { "id": "ai-scribes", "label": "AI medical scribes", "vertical": "Health", "query": "AI scribe", "keywords": ["scribe", "clinical notes"] },
+  { "id": "grid-storage", "label": "Battery storage", "vertical": "Climate", "query": "battery storage", "keywords": ["battery", "storage"] },
+  { "id": "geothermal", "label": "Geothermal", "vertical": "Climate", "query": "geothermal", "keywords": ["geothermal"] },
+  { "id": "carbon-removal", "label": "Carbon removal", "vertical": "Climate", "query": "carbon removal", "keywords": ["carbon removal", "direct air capture"] },
+  { "id": "gpu-clouds", "label": "GPU clouds", "vertical": "AI Infra", "query": "GPU cloud", "keywords": ["gpu"] },
+  { "id": "ai-evals", "label": "AI evals", "vertical": "AI Infra", "query": "LLM evals", "keywords": ["eval", "regression testing for ai"] },
+  { "id": "inference-chips", "label": "Inference chips", "vertical": "AI Infra", "query": "inference chip", "keywords": ["inference chip", "asic"] },
+  { "id": "voice-ai", "label": "Voice AI", "vertical": "Consumer", "query": "voice AI", "keywords": ["voice"] },
+  { "id": "ai-companions", "label": "AI companions", "vertical": "Consumer", "query": "AI companion", "keywords": ["companion"] },
+  { "id": "humanoids", "label": "Humanoid robots", "vertical": "Industrial", "query": "humanoid robot", "keywords": ["humanoid", "robot"] },
+  { "id": "drone-delivery", "label": "Drone delivery", "vertical": "Industrial", "query": "drone delivery", "keywords": ["drone"] },
+  { "id": "defense-tech", "label": "Defense tech", "vertical": null, "query": "defense tech", "keywords": ["defense", "defence"] },
+  { "id": "quantum", "label": "Quantum computing", "vertical": null, "query": "quantum computing", "keywords": ["quantum"] }
+]
