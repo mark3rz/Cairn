@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Settings2 } from 'lucide-react'
+import FundSettings from '../components/fund/FundSettings'
+import Button from '../components/ui/Button'
 import BarPanel from '../components/fund/BarPanel'
 import StatTile from '../components/fund/StatTile'
 import VerticalTable from '../components/fund/VerticalTable'
-import { FUND } from '../data/seed'
 import { byVertical, fundStats, funnel, passesByReason } from '../lib/fund'
 import { formatUsd, percent } from '../lib/format'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -12,8 +14,10 @@ import { useCairn } from '../store/useCairn'
 export default function FundPage() {
   usePageTitle('Fund')
   const companies = useCairn((s) => s.companies)
+  const fund = useCairn((s) => s.fund)
+  const [editing, setEditing] = useState(false)
   const now = useNow()
-  const stats = useMemo(() => fundStats(companies, now), [companies, now])
+  const stats = useMemo(() => fundStats(companies, fund, now), [companies, fund, now])
   const funnelData = useMemo(() => funnel(companies).map((d) => ({ label: d.stage, count: d.count })), [companies])
   const passData = useMemo(() => passesByReason(companies)
         .filter((d) => d.count > 0)
@@ -23,14 +27,20 @@ export default function FundPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="title text-3xl">{FUND.name}</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          {formatUsd(FUND.sizeUsd)} fund, vintage {FUND.vintage}, checks of {FUND.checkRange}.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="title text-3xl">{fund.name}</h1>
+          <p className="mt-1 text-sm text-ink-500">
+            {formatUsd(fund.sizeUsd)} fund, vintage {fund.vintage}, checks of {formatUsd(fund.checkMinUsd)} to {formatUsd(fund.checkMaxUsd)}.
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setEditing(true)}>
+          <Settings2 size={14} /> Fund settings
+        </Button>
       </div>
+      {editing && <FundSettings onClose={() => setEditing(false)} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatTile
           label="Active deals"
           value={String(stats.activeCount)}
@@ -45,6 +55,11 @@ export default function FundPage() {
           label="Capital in play"
           value={formatUsd(stats.inPlayUsd)}
           detail={`Proposed checks on ${stats.inPlayCount} active ${stats.inPlayCount === 1 ? 'deal' : 'deals'}`}
+        />
+        <StatTile
+          label="Suggested reserves"
+          value={formatUsd(stats.reservesUsd)}
+          detail="Follow-on held for live and portfolio deals"
         />
         <StatTile
           label="Avg days per stage"

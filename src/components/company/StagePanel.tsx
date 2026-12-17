@@ -3,6 +3,7 @@ import { stageDef, stageIndex } from '../../data/stages'
 import type { Company, StageId } from '../../data/types'
 import { isEditable } from '../../lib/rules'
 import { formatDate } from '../../lib/time'
+import AgentSection from './AgentSection'
 import ApprovalSection from './ApprovalSection'
 import DocumentsSection from './DocumentsSection'
 import NextStepsSection from './NextStepsSection'
@@ -35,6 +36,10 @@ export default function StagePanel({ company, stage, now, onApproved }: Props) {
             <Lock size={12} /> Read-only
           </span>
         )}
+      </div>
+
+      <div className="mt-6">
+        <AgentSection key={`${company.id}-${stage}`} company={company} stage={stage} />
       </div>
 
       <div className="mt-6 grid gap-8 md:grid-cols-2">

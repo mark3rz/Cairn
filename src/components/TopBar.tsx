@@ -5,6 +5,7 @@ import SettingsMenu from './SettingsMenu'
 const NAV = [
   { to: '/', label: 'Board', end: true },
   { to: '/fund', label: 'Fund', end: false },
+  { to: '/markets', label: 'Markets', end: false },
   { to: '/inbox', label: 'Inbox', end: false },
 ]
 

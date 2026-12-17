@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { PEOPLE } from '../data/seed'
-import { VERTICALS } from '../data/types'
+import { deckText } from '../data/examples'
+import { DEFAULT_USER_ID, PEOPLE } from '../data/seed'
+import { ROUNDS, VERTICALS } from '../data/types'
 import type { InboundEmail } from '../data/types'
 import type { IntakeResult } from './intake'
 
@@ -13,7 +14,7 @@ import type { IntakeResult } from './intake'
 const SYSTEM = `You are the intake step of a venture fund's deal-flow tool. You read exactly one inbound email and
 decide whether it is a startup pitch, then extract fields for a human to review. Use only facts stated in this email.
 Do not invent numbers. If a value is not stated, use null. Owners: ${PEOPLE.map((p) => `${p.name} (${p.role})`).join(', ')}.
-Verticals: ${VERTICALS.join(', ')}. Keep each reason to one short sentence.`
+Verticals: ${VERTICALS.join(', ')}. Rounds: ${ROUNDS.join(', ')}. Keep each reason to one short sentence.`
 
 const nullable = (type: 'string' | 'number') => ({ anyOf: [{ type }, { type: 'null' }] })
 
@@ -28,6 +29,7 @@ const SCHEMA = {
     'one_liner',
     'vertical',
     'vertical_reason',
+    'round',
     'owner_name',
     'owner_reason',
     'founder_name',
@@ -47,6 +49,7 @@ const SCHEMA = {
     one_liner: { type: 'string' },
     vertical: { type: 'string', enum: VERTICALS },
     vertical_reason: { type: 'string' },
+    round: { type: 'string', enum: ROUNDS },
     owner_name: { type: 'string', enum: PEOPLE.map((p) => p.name) },
     owner_reason: { type: 'string' },
     founder_name: { type: 'string' },
@@ -68,6 +71,7 @@ interface LiveOutput {
   one_liner: string
   vertical: (typeof VERTICALS)[number]
   vertical_reason: string
+  round: (typeof ROUNDS)[number]
   owner_name: string
   owner_reason: string
   founder_name: string
@@ -103,9 +107,10 @@ export async function liveIntake(email: InboundEmail): Promise<IntakeResult> {
           `From: ${email.fromName} <${email.fromEmail}>`,
           `To: ${email.to}`,
           `Subject: ${email.subject}`,
-          `Attachment: ${email.attachment.name} (${email.attachment.pages} pages)`,
           '',
           email.body,
+          '',
+          email.deck ? `Attached deck ${email.deck.fileName}:\n${deckText(email.deck)}` : 'No attachment.',
         ].join('\n'),
       },
     ],
@@ -124,7 +129,8 @@ export async function liveIntake(email: InboundEmail): Promise<IntakeResult> {
       name: out.company_name,
       oneLiner: out.one_liner,
       vertical: out.vertical,
-      ownerId: owner?.id ?? 'mei',
+      round: out.round,
+      ownerId: owner?.id ?? DEFAULT_USER_ID,
       founderName: out.founder_name || email.fromName,
       founderEmail: out.founder_email || email.fromEmail,
       askUsd: out.ask_usd ?? 0,

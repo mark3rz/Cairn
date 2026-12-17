@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import { stageDef } from '../../data/stages'
 import { personName } from '../../data/seed'
-import type { Company } from '../../data/types'
+import { ROUNDS } from '../../data/types'
+import type { Company, Round } from '../../data/types'
 import { SLA_TEXT } from '../../lib/board'
 import { formatUsd } from '../../lib/format'
+import { suggestedReserve } from '../../lib/fund'
+import { useCairn } from '../../store/useCairn'
 import { companySla, daysInProcess, daysInStage, dayLabel } from '../../lib/time'
 import Monogram from '../ui/Monogram'
 
@@ -24,6 +27,9 @@ function Stat({ label, value, tone = 'text-ink-900' }: { label: string; value: s
 
 export default function CompanyHeader({ company, now, actions }: Props) {
   const sla = companySla(company, now)
+  const fund = useCairn((s) => s.fund)
+  const setCompanyRound = useCairn((s) => s.setCompanyRound)
+  const reserve = suggestedReserve(company, fund)
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -33,7 +39,20 @@ export default function CompanyHeader({ company, now, actions }: Props) {
             <h1 className="title text-3xl leading-tight">{company.name}</h1>
             <p className="mt-1 text-ink-700">{company.oneLiner}</p>
             <p className="mt-2 text-sm text-ink-500">
-              {company.vertical} · Owner {personName(company.ownerId)} · Founder {company.founderName},{' '}
+              {company.vertical} ·{' '}
+              <label className="sr-only" htmlFor="round">Round</label>
+              <select
+                id="round"
+                className="rounded-card bg-transparent font-semibold text-ink-700 hover:bg-subtle"
+                value={company.round}
+                disabled={company.status === 'passed'}
+                onChange={(e) => setCompanyRound(company.id, e.target.value as Round)}
+              >
+                {ROUNDS.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>{' '}
+              · Owner {personName(company.ownerId)} · Founder {company.founderName},{' '}
               {company.founderEmail}
             </p>
           </div>
@@ -46,6 +65,7 @@ export default function CompanyHeader({ company, now, actions }: Props) {
         <Stat label="Post-money" value={formatUsd(company.valuationUsd)} />
         <Stat label="Our check" value={formatUsd(company.checkUsd)} />
         <Stat label="Deployed" value={formatUsd(company.deployedUsd)} />
+        <Stat label="Suggested reserve" value={reserve ? formatUsd(reserve) : '-'} />
         <Stat label="In process" value={dayLabel(daysInProcess(company, now))} />
         <Stat
           label={company.status === 'active' ? `In ${stageDef(company.currentStage).label}` : 'Final stage'}

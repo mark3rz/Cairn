@@ -1,6 +1,10 @@
-/** $3M, $2.5M, $410K. */
+/** $1.25B, $3M, $2.5M, $410K. */
 export function formatUsd(value: number | null | undefined): string {
   if (value === null || value === undefined) return '-'
+  if (value >= 1_000_000_000) {
+    const b = value / 1_000_000_000
+    return `$${Number.isInteger(b) ? b : b.toFixed(2).replace(/\.?0+$/, '')}B`
+  }
   if (value >= 1_000_000) {
     const m = value / 1_000_000
     return `$${Number.isInteger(m) ? m : m.toFixed(1).replace(/\.0$/, '')}M`

@@ -5,6 +5,7 @@ import BoardPage from './pages/BoardPage'
 import CompanyPage from './pages/CompanyPage'
 import FundPage from './pages/FundPage'
 import InboxPage from './pages/InboxPage'
+import MarketsPage from './pages/MarketsPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="/" element={<BoardPage />} />
           <Route path="/company/:id" element={<CompanyPage />} />
           <Route path="/fund" element={<FundPage />} />
+          <Route path="/markets" element={<MarketsPage />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

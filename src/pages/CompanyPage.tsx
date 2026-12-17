@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import ActivityLog from '../components/company/ActivityLog'
+import ChatPanel from '../components/company/ChatPanel'
 import CompanyHeader from '../components/company/CompanyHeader'
+import DataRoomPanel from '../components/company/DataRoomPanel'
 import MoveBackDialog from '../components/company/MoveBackDialog'
 import PassDialog from '../components/company/PassDialog'
 import StageBar from '../components/company/StageBar'
@@ -82,6 +84,13 @@ function CompanyPage({ id }: { id: string }) {
       </div>
 
       <StagePanel company={company} stage={stage} now={now} onApproved={() => setSelected(null)} />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <ChatPanel company={company} />
+        </div>
+        <DataRoomPanel company={company} />
+      </div>
 
       <ActivityLog entries={company.activity} />
 

@@ -6,10 +6,11 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
-  footer: ReactNode
+  footer?: ReactNode
+  wide?: boolean
 }
 
-export default function Modal({ title, onClose, children, footer }: Props) {
+export default function Modal({ title, onClose, children, footer, wide = false }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -24,7 +25,7 @@ export default function Modal({ title, onClose, children, footer }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="card w-full max-w-md shadow-pop"
+        className={`card flex max-h-[90vh] w-full flex-col shadow-pop ${wide ? 'max-w-3xl' : 'max-w-md'}`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -33,8 +34,8 @@ export default function Modal({ title, onClose, children, footer }: Props) {
             <X size={18} />
           </button>
         </div>
-        <div className="space-y-4 px-5 py-4 text-sm">{children}</div>
-        <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>
+        <div className="space-y-4 overflow-y-auto px-5 py-4 text-sm">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
       </div>
     </div>
   )

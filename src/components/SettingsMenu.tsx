@@ -14,9 +14,9 @@ export default function SettingsMenu() {
   const ref = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const currentUserId = useCairn((s) => s.currentUserId)
-  const liveIntake = useCairn((s) => s.liveIntake)
+  const liveAgents = useCairn((s) => s.liveAgents)
   const setCurrentUser = useCairn((s) => s.setCurrentUser)
-  const setLiveIntake = useCairn((s) => s.setLiveIntake)
+  const setLiveAgents = useCairn((s) => s.setLiveAgents)
   const resetDemo = useCairn((s) => s.resetDemo)
   const keyPresent = hasLiveKey()
 
@@ -68,19 +68,19 @@ export default function SettingsMenu() {
 
           <div className="mt-4 flex items-start justify-between gap-3">
             <div>
-              <div className="font-semibold text-ink-900">Live intake</div>
+              <div className="font-semibold text-ink-900">Live agents</div>
               <div className="text-xs text-ink-500">
-                {keyPresent ? 'Uses Claude to read the email. Falls back to the mock.' : 'No API key in .env.local. Using the mock.'}
+                {keyPresent ? 'Intake, stage agents, and chat use Claude. Falls back to the mock.' : 'No API key in .env.local. Agents use the mock.'}
               </div>
             </div>
             <input
               type="checkbox"
               role="switch"
-              aria-label="Live intake"
+              aria-label="Live agents"
               className="mt-1 h-4 w-4 accent-ink-900"
-              checked={liveIntake && keyPresent}
+              checked={liveAgents && keyPresent}
               disabled={!keyPresent}
-              onChange={(e) => setLiveIntake(e.target.checked)}
+              onChange={(e) => setLiveAgents(e.target.checked)}
             />
           </div>
 
@@ -114,7 +114,7 @@ export default function SettingsMenu() {
           }
         >
           <p>
-            This restores the nine seed deals and the unprocessed Parcelwise email. Changes made by{' '}
+            This restores the nine seed deals, the example inbox, and the default fund settings. Changes made by{' '}
             {personName(currentUserId)} and others in this browser will be lost.
           </p>
         </Modal>

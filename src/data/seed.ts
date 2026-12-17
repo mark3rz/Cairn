@@ -1,3 +1,4 @@
+import { makeExampleInbox } from './examples'
 import { STAGES } from './stages'
 import { daysAgo } from '../lib/time'
 import type {
@@ -5,11 +6,13 @@ import type {
   Company,
   CompanyStatus,
   DocumentItem,
+  FundConfig,
   InboundEmail,
   MonogramTint,
   NextStep,
   PassReason,
   Person,
+  Round,
   StageId,
   StageRecord,
   Vertical,
@@ -17,21 +20,32 @@ import type {
 
 /* All people, companies, and emails below are fictional. */
 
-export const FUND = {
+export const DEFAULT_FUND: FundConfig = {
   name: 'Alder Peak Ventures',
   sizeUsd: 100_000_000,
   vintage: 2026,
-  checkRange: '$1M to $3M',
+  checkMinUsd: 1_000_000,
+  checkMaxUsd: 3_000_000,
+  reserveRatios: {
+    Seed: 1.5,
+    'Series A': 1,
+    'Series B': 0.75,
+    'Series C': 0.5,
+    Growth: 0.25,
+    'Pre-IPO': 0.1,
+  },
 }
 
 export const PEOPLE: Person[] = [
   { id: 'priya', name: 'Priya Raman', role: 'Partner', email: 'priya@alderpeak.example' },
   { id: 'daniel', name: 'Daniel Okafor', role: 'Partner', email: 'daniel@alderpeak.example' },
-  { id: 'mei', name: 'Mei Lin', role: 'Associate', email: 'mei@alderpeak.example' },
+  { id: 'mark', name: 'Mark Dillemuth', role: 'Partner', email: 'mark@alderpeak.example' },
+  { id: 'emily', name: 'Emily Judge', role: 'Associate', email: 'emily@alderpeak.example' },
+  { id: 'mariajose', name: 'Mariajosé Pineda González', role: 'Associate', email: 'mariajose@alderpeak.example' },
   { id: 'tom', name: 'Tom Becker', role: 'Analyst', email: 'tom@alderpeak.example' },
 ]
 
-export const DEFAULT_USER_ID = 'mei'
+export const DEFAULT_USER_ID = 'mark'
 
 /** Id used for entries made by the intake step itself. */
 export const SYSTEM_ID = 'cairn'
@@ -39,33 +53,6 @@ export const SYSTEM_ID = 'cairn'
 export function personName(id: string): string {
   if (id === SYSTEM_ID) return 'Cairn intake'
   return PEOPLE.find((p) => p.id === id)?.name ?? 'Unknown'
-}
-
-/* ---------- Inbound email (unprocessed) ---------- */
-
-export function makeInboundEmail(now: Date): InboundEmail {
-  return {
-    id: 'email_parcelwise',
-    fromName: 'Aisha Karim',
-    fromEmail: 'aisha@parcelwise.example',
-    to: 'deals@alderpeak.example',
-    subject: 'Parcelwise: AI routing for last-mile delivery fleets (Seed, raising $3M)',
-    receivedAt: daysAgo(0.08, now),
-    body: [
-      'Hi Alder Peak team,',
-      'Leo Marsh suggested I reach out. I am the founder of Parcelwise. We build AI routing for last-mile delivery fleets: our planner re-sequences stops through the day using live traffic, driver location, and each customer\'s delivery window.',
-      [
-        'Where we are today:',
-        '- 9 fleet customers live, from 12 to 140 vans each',
-        '- $410K ARR, growing about 15 percent month over month',
-        '- 23 percent fewer failed first-attempt deliveries across our customers',
-      ].join('\n'),
-      'We are raising a $3M seed at a $14M post-money valuation to grow the sales team and expand into grocery delivery.',
-      'The deck is attached. Happy to walk you through it whenever suits.',
-      'Best,\nAisha Karim\nFounder and CEO, Parcelwise',
-    ].join('\n\n'),
-    attachment: { name: 'Parcelwise_Seed_Deck.pdf', pages: 14, sizeKb: 2150 },
-  }
 }
 
 /* ---------- Seed builder ---------- */
@@ -100,6 +87,7 @@ interface CompanyPlan {
   name: string
   oneLiner: string
   vertical: Vertical
+  round: Round
   ownerId: string
   founderName: string
   founderEmail: string
@@ -163,7 +151,7 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
   STAGES.forEach((def, i) => {
     const sp = plan.stages[i]
     if (!sp) {
-      stages[def.id] = { summary: '', nextSteps: [], documents: [], approval: null, enteredAt: null }
+      stages[def.id] = { summary: '', nextSteps: [], documents: [], approval: null, enteredAt: null, agentRuns: [] }
       return
     }
     const isPast = i < currentIdx || plan.status === 'portfolio'
@@ -189,6 +177,7 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
         uploadedBy: by,
         uploadedAt: daysAgo(at, now),
         sizeKb: d.sizeKb ?? 180 + ((j * 137 + plan.name.length * 31) % 900),
+        source: by === SYSTEM_ID ? 'intake' : 'upload',
       }
     })
 
@@ -220,6 +209,7 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
       documents,
       approval,
       enteredAt: daysAgo(sp.enteredDaysAgo, now),
+      agentRuns: [],
     }
   })
 
@@ -250,6 +240,7 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
     name: plan.name,
     oneLiner: plan.oneLiner,
     vertical: plan.vertical,
+    round: plan.round,
     ownerId: plan.ownerId,
     founderName: plan.founderName,
     founderEmail: plan.founderEmail,
@@ -265,6 +256,12 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
     deployedUsd: plan.deployedUsd,
     stages,
     activity,
+    deck: null,
+    dataRoom: [],
+    claimChecks: [],
+    chat: [],
+    agentInstructions: {},
+    sourceEmailId: null,
   }
 }
 
@@ -273,6 +270,7 @@ function buildCompany(plan: CompanyPlan, now: Date): Company {
 const PLANS: CompanyPlan[] = [
   {
     id: 'tessel-health',
+    round: 'Series A',
     name: 'Tessel Health',
     oneLiner: 'Remote monitoring for patients recovering from surgery at home',
     vertical: 'Health',
@@ -311,6 +309,7 @@ const PLANS: CompanyPlan[] = [
   },
   {
     id: 'brightwell-energy',
+    round: 'Seed',
     name: 'Brightwell Energy',
     oneLiner: 'Shared battery storage for apartment buildings',
     vertical: 'Climate',
@@ -327,7 +326,7 @@ const PLANS: CompanyPlan[] = [
     stages: [
       {
         enteredDaysAgo: 68,
-        approvedBy: 'mei',
+        approvedBy: 'emily',
         summary: 'Warm intro from a portfolio founder. Clear climate fit.',
         approvalNote: 'Routed to Daniel, he covers storage.',
       },
@@ -356,10 +355,10 @@ const PLANS: CompanyPlan[] = [
         docs: [
           { slot: 'ic_memo', name: 'Brightwell_IC_memo.pdf', sizeKb: 860, by: 'daniel', daysAgo: 4 },
           { slot: 'proposed_terms', name: 'Brightwell_proposed_terms.pdf', sizeKb: 120, by: 'daniel', daysAgo: 4 },
-          { slot: null, name: 'Battery_supplier_notes.docx', sizeKb: 74, by: 'mei', daysAgo: 2 },
+          { slot: null, name: 'Battery_supplier_notes.docx', sizeKb: 74, by: 'emily', daysAgo: 2 },
         ],
         nextSteps: [
-          { text: 'Circulate supplier notes to partners', ownerId: 'mei', dueInDays: 0 },
+          { text: 'Circulate supplier notes to partners', ownerId: 'emily', dueInDays: 0 },
           { text: 'IC vote at Friday partner meeting', ownerId: 'daniel', dueInDays: 2 },
           { text: 'Share memo with Priya', ownerId: 'daniel', done: true },
         ],
@@ -368,10 +367,11 @@ const PLANS: CompanyPlan[] = [
   },
   {
     id: 'lattice-pay',
+    round: 'Seed',
     name: 'Lattice Pay',
     oneLiner: 'Embedded payments and payouts for B2B marketplaces',
     vertical: 'Fintech',
-    ownerId: 'mei',
+    ownerId: 'mark',
     founderName: 'Sofia Brandt',
     founderEmail: 'sofia@latticepay.example',
     monogramColor: 'lilac',
@@ -387,20 +387,21 @@ const PLANS: CompanyPlan[] = [
       {
         enteredDaysAgo: 3,
         summary: 'Call went well. 6 marketplaces signed, $2.4M monthly volume. Need to check the founder\'s last company exit.',
-        docs: [{ slot: 'call_notes', name: 'LatticePay_call_notes.docx', sizeKb: 52, by: 'mei', daysAgo: 2 }],
+        docs: [{ slot: 'call_notes', name: 'LatticePay_call_notes.docx', sizeKb: 52, by: 'mark', daysAgo: 2 }],
         nextSteps: [
           { text: 'Write founder background', ownerId: 'tom', dueInDays: 2 },
-          { text: 'Ask for monthly volume by customer', ownerId: 'mei', dueInDays: 4 },
+          { text: 'Ask for monthly volume by customer', ownerId: 'mark', dueInDays: 4 },
         ],
       },
     ],
   },
   {
     id: 'orchard-foods',
+    round: 'Seed',
     name: 'Orchard Foods',
     oneLiner: 'Shelf-stable baby food made from surplus produce',
     vertical: 'Consumer',
-    ownerId: 'tom',
+    ownerId: 'mariajose',
     founderName: 'Ben Osei',
     founderEmail: 'ben@orchardfoods.example',
     monogramColor: 'peach',
@@ -415,13 +416,14 @@ const PLANS: CompanyPlan[] = [
       {
         enteredDaysAgo: 11,
         summary: 'Retail traction in 40 stores. Consumer is off-thesis for most partners, so the fit check needs a clear case.',
-        docs: [{ slot: 'one_pager', name: 'OrchardFoods_one_pager.pdf', sizeKb: 210, by: 'tom', daysAgo: 9 }],
-        nextSteps: [{ text: 'Fill thesis fit checklist', ownerId: 'tom', dueInDays: -3 }],
+        docs: [{ slot: 'one_pager', name: 'OrchardFoods_one_pager.pdf', sizeKb: 210, by: 'mariajose', daysAgo: 9 }],
+        nextSteps: [{ text: 'Fill thesis fit checklist', ownerId: 'mariajose', dueInDays: -3 }],
       },
     ],
   },
   {
     id: 'northgrid-ai',
+    round: 'Series A',
     name: 'Northgrid AI',
     oneLiner: 'GPU scheduling for regional data centers',
     vertical: 'AI Infra',
@@ -454,6 +456,7 @@ const PLANS: CompanyPlan[] = [
   },
   {
     id: 'fieldnote',
+    round: 'Seed',
     name: 'Fieldnote',
     oneLiner: 'Voice notes that become work orders for field technicians',
     vertical: 'Industrial',
@@ -480,6 +483,7 @@ const PLANS: CompanyPlan[] = [
   },
   {
     id: 'quillstack',
+    round: 'Seed',
     name: 'Quillstack',
     oneLiner: 'Social reading app for book clubs',
     vertical: 'Consumer',
@@ -507,6 +511,7 @@ const PLANS: CompanyPlan[] = [
   },
   {
     id: 'ledgerline',
+    round: 'Series A',
     name: 'Ledgerline',
     oneLiner: 'Automated revenue recognition for SaaS finance teams',
     vertical: 'Fintech',
@@ -539,6 +544,7 @@ const PLANS: CompanyPlan[] = [
   },
   {
     id: 'mossbank-materials',
+    round: 'Seed',
     name: 'Mossbank Materials',
     oneLiner: 'Low-carbon additive that cuts cement emissions',
     vertical: 'Climate',
@@ -567,13 +573,13 @@ const PLANS: CompanyPlan[] = [
 
 export interface SeedData {
   companies: Company[]
-  inboundEmail: InboundEmail
+  inbox: InboundEmail[]
 }
 
 /** Builds the demo data with dates relative to `now`, so day counts look the same on any demo day. */
 export function makeSeed(now: Date = new Date()): SeedData {
   return {
     companies: PLANS.map((plan) => buildCompany(plan, now)),
-    inboundEmail: makeInboundEmail(now),
+    inbox: makeExampleInbox(now),
   }
 }

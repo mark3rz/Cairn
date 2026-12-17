@@ -4,6 +4,8 @@ import BoardFilters from '../components/board/BoardFilters'
 import BoardTable from '../components/board/BoardTable'
 import Button from '../components/ui/Button'
 import { DEFAULT_FILTERS, applyFilters } from '../lib/board'
+import { formatUsd } from '../lib/format'
+import { suggestedReserve } from '../lib/fund'
 import type { BoardFilterState } from '../lib/board'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useNow } from '../lib/useNow'
@@ -15,7 +17,9 @@ export default function BoardPage() {
   const [filters, setFilters] = useState<BoardFilterState>(DEFAULT_FILTERS)
   const now = useNow()
   const rows = useMemo(() => applyFilters(companies, filters, now), [companies, filters, now])
+  const fund = useCairn((s) => s.fund)
   const activeCount = companies.filter((c) => c.status === 'active').length
+  const reserves = useMemo(() => companies.reduce((sum, c) => sum + suggestedReserve(c, fund), 0), [companies, fund])
 
   return (
     <div className="space-y-6">
@@ -25,6 +29,13 @@ export default function BoardPage() {
           <p className="mt-1 text-sm text-ink-500">
             {activeCount} active of {companies.length}. Every move needs a human approval.
           </p>
+        </div>
+        <div className="text-right">
+          <div className="eyebrow">Suggested reserves</div>
+          <div className="title text-2xl">{formatUsd(reserves)}</div>
+          <Link to="/fund" className="link-tertiary text-xs">
+            Ratios in fund settings
+          </Link>
         </div>
       </div>
 

@@ -1,7 +1,6 @@
-import { FUND } from '../data/seed'
 import { STAGES, stageIndex } from '../data/stages'
 import { PASS_REASONS, VERTICALS } from '../data/types'
-import type { Company, PassReason, Vertical } from '../data/types'
+import type { Company, FundConfig, PassReason, Vertical } from '../data/types'
 import { companySla, daysBetween } from './time'
 
 export interface FundStats {
@@ -16,9 +15,10 @@ export interface FundStats {
   passRate: number | null
   passedCount: number
   decidedCount: number
+  reservesUsd: number
 }
 
-export function fundStats(companies: Company[], now: Date): FundStats {
+export function fundStats(companies: Company[], fund: FundConfig, now: Date): FundStats {
   const active = companies.filter((c) => c.status === 'active')
   const withCheck = active.filter((c) => c.checkUsd !== null)
   const durations = companies.flatMap((c) =>
@@ -32,7 +32,7 @@ export function fundStats(companies: Company[], now: Date): FundStats {
     activeCount: active.length,
     pastSlaCount: active.filter((c) => companySla(c, now) !== 'ok').length,
     deployedUsd: companies.reduce((sum, c) => sum + c.deployedUsd, 0),
-    fundSizeUsd: FUND.sizeUsd,
+    fundSizeUsd: fund.sizeUsd,
     inPlayUsd: withCheck.reduce((sum, c) => sum + (c.checkUsd ?? 0), 0),
     inPlayCount: withCheck.length,
     avgDaysPerStage: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
@@ -40,6 +40,7 @@ export function fundStats(companies: Company[], now: Date): FundStats {
     passRate: decided ? passed / decided : null,
     passedCount: passed,
     decidedCount: decided,
+    reservesUsd: companies.reduce((sum, c) => sum + suggestedReserve(c, fund), 0),
   }
 }
 
@@ -79,4 +80,14 @@ export function byVertical(companies: Company[]): VerticalRow[] {
       deployedUsd: rows.reduce((s, c) => s + c.deployedUsd, 0),
     }
   })
+}
+
+/**
+ * Suggested follow-on reserve for one deal: the initial check (or the proposed check while active)
+ * times the fund's reserve ratio for the round we enter at. Passed deals reserve nothing.
+ */
+export function suggestedReserve(c: Company, fund: FundConfig): number {
+  if (c.status === 'passed') return 0
+  const check = c.status === 'portfolio' ? c.deployedUsd : (c.checkUsd ?? 0)
+  return Math.round(check * fund.reserveRatios[c.round])
 }

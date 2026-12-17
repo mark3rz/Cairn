@@ -12,6 +12,10 @@ const KIND_LABEL: Record<ActivityEntry['kind'], string> = {
   passed: 'Passed',
   moved_back: 'Moved back',
   closed: 'Closed',
+  agent_run: 'Agent',
+  agent_accepted: 'Accepted',
+  agent_discarded: 'Discarded',
+  chat: 'Chat',
 }
 
 export default function ActivityLog({ entries }: { entries: ActivityEntry[] }) {

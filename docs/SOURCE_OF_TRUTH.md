@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 Owner: Mark Dillemuth and team
-Status: Prototype complete (Layers 1 to 6 done)
+Status: Layers 1 to 6 done. Phase 2 (stage agents, reserves, markets) built
 
 This is the canonical record for Cairn. When anything conflicts with it (a prompt, a chat, a README), this file wins. Update it whenever a decision or the build status changes.
 
@@ -13,6 +13,8 @@ This is the canonical record for Cairn. When anything conflicts with it (a promp
 Cairn is a deal-flow CRM for a venture fund. A pitch arrives by email with a deck. Cairn recognizes it, creates a company, assigns a vertical and owner, and runs it through seven stages. Each stage holds its documents, a summary of findings, next steps, and an approve button. A human approves every move.
 
 It is a class prototype for Topics in Advanced Management (Yale SOM), built in one day with fake data.
+
+**Vision (phase 2, set by Mark on 2026-12-17): "the human is just the API between agents."** Every stage has an agent the user can launch. The agent reads the company's material and drafts that stage's work; the human reviews, edits, adds context, and approves the hand-off to the next stage's agent. A company chat lets the user add context about the company and change what each agent does.
 
 **Why this and not the original idea.** The first concept was an AI agent reading email, calendar, transcripts, and CRM to brief a VC each morning, flag mismatched numbers, and draft emails. The professor liked it but advised starting with one fictional deal and keeping the build from crowding out the design thinking. We simplified to a Jira-style deal board. The agent ideas are kept as next steps (section 10).
 
@@ -31,18 +33,26 @@ It is a class prototype for Topics in Advanced Management (Yale SOM), built in o
 - Seed data: one inbound pitch email and deck, six active companies, two passed, one portfolio.
 - Upload as metadata only (no real file storage).
 - Optional live intake toggle, off by default, falls back to the mock.
+- Phase 2: one agent per stage (section 5a), a company chat for context and agent instructions, an example inbox of several pitch emails each with a fake deck you can open, and example data rooms with planted mismatches.
+- Phase 2: suggested follow-on reserves per deal and in total, from editable reserve ratios by entry round. Fund size (up to $10B), check range, and each deal's round (Seed to Pre-IPO) are editable.
+- Phase 2: a Markets page with an attention index per fund vertical (weekly Hacker News stories and comments) and recent headlines from Firecrawl news search, read from a bundled snapshot that `npm run markets:refresh` rebuilds.
 
 **Out of scope (do not build)**
-- Real email, calendar, CRM, or data room connections.
+- Real email, calendar, CRM, or data room connections. (Data rooms are fictional files bundled with the app.)
 - Login, roles, permissions.
 - Real file storage or document parsing.
-- Cross-checking numbers across sources, drafted outbound emails, reference outreach. These are next steps.
+- Sending anything. Agents may draft a data request or follow-up as a document; there is still no send capability.
+- Reference outreach.
+- Agents that act without a click. Agents only run when a person clicks Run, and their output only enters a stage when a person clicks Accept.
 - Mobile layout beyond not breaking.
+- Web traffic data (Similarweb and the like) and full article text on the Markets page. Headlines, sources, dates and links only.
 
 ## 4. Fund and people (fictional)
 
-- Fund: **Alder Peak Ventures**, $100M, vintage 2026, typical check $1M to $3M.
-- People: Priya Raman (Partner), Daniel Okafor (Partner), Mei Lin (Associate, default user), Tom Becker (Analyst).
+- Fund: **Alder Peak Ventures**, $100M, vintage 2026, typical check $1M to $3M. All editable in Fund settings (size up to $10B).
+- Reserve ratios by entry round (follow-on dollars per initial dollar): Seed 1.5, Series A 1.0, Series B 0.75, Series C 0.5, Growth 0.25, Pre-IPO 0.1. Editable.
+- Suggested reserve for a deal = proposed check (active) or deployed amount (portfolio) times the ratio for its round. Passed deals reserve nothing.
+- People: Mark Dillemuth (Partner, default user), Priya Raman (Partner), Daniel Okafor (Partner), Emily Judge (Associate), Mariajosé Pineda González (Associate), Tom Becker (Analyst). Mark, Emily and Mariajosé are the team's real names, at Mark's request; everyone else, every founder and every company stays fictional.
 - Email domains use `.example`.
 
 ## 5. The seven stages (canonical)
@@ -67,6 +77,20 @@ End states outside the board: **Passed** (with reason: Market, Team, Valuation, 
 - Move back one stage is allowed for the owner, with confirm and a note.
 - Past stages open read-only. Future stages are not clickable.
 
+## 5a. Stage agents (phase 2)
+
+Every agent: reads only this company's email, deck, data room, accepted documents, and the company chat; drafts documents into its stage's slots; lists findings with their sources; proposes next steps. Output enters the stage only when a person clicks Accept. Agents run on a deterministic mock by default and call Claude when live mode is on and a key is set, falling back to the mock on any failure.
+
+| Stage | Agent | Reads | Drafts |
+|---|---|---|---|
+| Inbound | Intake agent | Email, deck | Classification, company fields, owner and vertical (in the Inbox) |
+| Screen | Thesis fit agent | Deck, email, fund thesis | One-page summary, Thesis fit checklist |
+| First call | Call agent | Deck, founder bio, call transcript if shared | Founder background, call notes from the transcript, or call prep questions |
+| Diligence | Diligence agent | Data room, deck | Files the data room into Financials, Cap table, Customer references; drafts Market and tech notes; flags every claim that does not match its source; drafts a data request (not sent) |
+| IC review | Memo agent | Accepted documents and findings from earlier stages | IC memo, Proposed terms |
+| Term sheet | Terms agent | Proposed terms | Term sheet draft; checks it against proposed terms. Signed copy is uploaded by a person |
+| Close | Closing agent | Term sheet, check size | Closing checklist; checks wire amount against the check. Legal docs and wire confirmation are uploaded by a person |
+
 ## 6. Data model
 
 Source of truth for types is `src/data/types.ts`. Summary:
@@ -76,6 +100,7 @@ Source of truth for types is `src/data/types.ts`. Summary:
 - **DocumentItem**: id, name, type, requiredSlot, uploadedBy, uploadedAt, sizeKb. Metadata only.
 - **NextStep**: id, text, ownerId, due, done.
 - **Verticals**: Fintech, Health, Climate, AI Infra, Consumer, Industrial.
+- Phase 2 additions: **Company** gains deck, dataRoom, chat, agentInstructions. **StageRecord** gains agentRuns. **DocumentItem** gains optional content and source (upload, intake, agent, data room) so drafted documents can be read in the app. **InboundEmail** is now a list, each with an optional deck and a status (new, created, archived). **Company** gains round (Seed, Series A, Series B, Series C, Growth, Pre-IPO). A store-level **FundConfig** holds name, size, vintage, check range and reserve ratios.
 
 Changing this model requires a decision log entry.
 
@@ -85,7 +110,9 @@ Changing this model requires a decision log entry.
 - **Company** (`/company/:id`): header with monogram, key numbers. Stage bar of seven stones (completed black with check, current orange and larger, future outlined). Stage panel with Documents (required checklist plus file list and upload), Summary, Next steps, Approval. Collapsible activity log.
 - **Fund** (`/fund`): five tiles (Active deals, Capital deployed vs fund size, Capital in play, Average days per stage, Pass rate), a funnel chart, a passes-by-reason chart, a table by vertical.
 - **Inbox** (`/inbox`): email on the left, extracted fields on the right. "Process with Cairn" runs the mocked intake with a short animation. User edits fields, then "Approve and create deal".
-- **Settings menu**: reset demo data, toggle live intake, switch current user.
+- **Markets** (`/markets`): one card per vertical with weekly mentions over 12 weeks (shared scale), last week, change against the prior four weeks, and active deals in that vertical. Click a card for its headlines.
+- Phase 2 additions: the board gains a Reserve column and a total; the company page gains the stage agent panel, a company chat, the deck and data room, round, and suggested reserve; documents with content open in a viewer; the inbox lists five emails; the fund view gains a reserves tile and Fund settings.
+- **Settings menu**: reset demo data, toggle live agents (intake, stage agents, chat replies), switch current user.
 
 ## 8. Design system (canonical)
 
@@ -133,7 +160,8 @@ Mostly white, bold black type, one orange accent.
 - Subject: Parcelwise: AI routing for last-mile delivery fleets (Seed, raising $3M)
 - Attachment: Parcelwise_Seed_Deck.pdf (14 pages, 2.1 MB)
 - Claims: 9 fleet customers live, $410K ARR, 23 percent fewer failed first-attempt deliveries, raising $3M at $14M post-money, intro via Leo Marsh.
-- Mocked intake output: Pitch, confidence 0.97; vertical Industrial; owner Mei Lin; each with a one-line reason.
+- Mocked intake output: Pitch, confidence 0.97; vertical Industrial; owner Mark Dillemuth; each with a one-line reason.
+- The inbox now holds five emails (`src/data/examples.ts`): Parcelwise (Industrial, Seed), Tidewater Analytics (Climate, Seed), Copperline (Fintech, Seed), Halcyon Evals (AI Infra, Series A), each with a deck and a data room with planted mismatches, plus one non-pitch (a conference sponsorship ask) to archive.
 
 **Existing companies (all fictional)**
 
@@ -152,7 +180,8 @@ Plus two passed deals (Market, Valuation) and one earlier portfolio company ($1.
 
 - Connect a real inbox, calendar, and data room.
 - Cross-check numbers across deck, emails, and transcripts, flag mismatches with sources. Score both false flags and missed ones.
-- Drafted data requests and follow-ups that a human reviews and sends.
+- Drafted data requests and follow-ups that a human reviews and sends outside Cairn.
+- Web traffic and app download data per vertical on the Markets page; a scheduled markets refresh.
 - Role-based permissions and audit export.
 - Confidentiality testing across deals: a draft for one founder must never mention another company.
 
@@ -178,6 +207,12 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: numbers update when a deal closes or is passed.
 - [x] **Layer 6: Polish.** Empty states, hover and focus, orange audit, confirm dialogs, 1024px sanity, page titles.
   Check: full demo path runs with no errors; `npm run build` and `npm run lint` pass.
+- [x] **Phase 2: Agents.** Seven stage agents (mock by default, Claude when live), editable instructions per company, accept or discard, run history, company chat, deck and data room viewers, five example emails.
+  Check: Parcelwise runs from email through Screen with the intake and thesis fit agents; accepting files drafts into slots and enables approve.
+- [x] **Phase 2: Reserves and fund settings.** Round per deal, reserve ratios, Reserve column and total on the board, reserves tile, Fund settings up to $10B.
+  Check: changing the fund size to $10B updates the header; reserves follow the ratios.
+- [x] **Phase 2: Markets.** Attention cards, headlines, snapshot, refresh script.
+  Check: page loads from the snapshot with no key; hover shows weekly counts.
 
 ## 12. Demo path
 
@@ -186,7 +221,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 3. Board: point out days in process, days in stage, amber and red on Tessel Health.
 4. Brightwell Energy at IC review: click a past stage to show the paper trail.
 5. Fund view: deployed vs fund size, funnel, pass reasons.
-6. Close with the rule: nothing advances without a human click.
+6. Phase 2: on Parcelwise, run the stage agent, open a draft, accept it, add a chat note, then approve. Open the data room. Show the Reserve column and Markets.
+7. Close with the rule: nothing advances without a human click.
 
 ## 13. Decision log
 
@@ -206,10 +242,18 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Orchard Foods sits at day 11 in Screen (red) and Tessel Health at day 24 in Diligence (amber) | Demo shows both timing colors on the board |
 | 2026-12-17 | Current-stage pills on the board count as one orange element type, even though each active row has one | The spec requires an orange pill per current stage; the three-element cap is applied per element type |
 | 2026-12-17 | Move back clears the earlier stage's approval and keeps all documents; only the owner sees it enabled (others get a tooltip). Uploads use a real file picker but store only name, size, uploader and time | Keeps the paper trail honest without real file storage |
+| 2026-12-17 | Phase 2: an agent for each of the seven stages, a company chat, several example emails with decks, and example data rooms. Cross-checking numbers and drafted data requests move from next steps into scope; sending stays out | Mark's vision: "the human is just the API between agents." He chose all seven stages over the first four |
+| 2026-12-17 | Agents run only on a click and their output enters a stage only on Accept; approvals are unchanged | Keeps principle 1: automation only proposes |
 | 2026-12-17 | Keep the live intake toggle and add `@anthropic-ai/sdk` for it (Mark approved on 2026-12-17). It calls `claude-opus-5-5` at low effort with a JSON schema and server-side refusal fallback, reads only the one email, is loaded only when used, and falls back to the mock on any failure | In scope and off by default; the demo never depends on it |
 | 2026-12-17 | Board stage pills read "Day N in stage" at 1280px and "Day N" below that (full text in the tooltip); owner names collapse to initials below 1280px | Board fits a 1024px screen without sideways scrolling |
 | 2026-12-17 | Fund tiles: capital in play = proposed checks on active deals; average days per stage = mean of every approved stage (entered to approved); pass rate = passed / (passed + portfolio) | Each is computed from the store, so it moves when a deal closes or passes |
 | 2026-12-17 | Charts are single-series ink bars with no orange, no legend, and value labels | Keeps the orange budget for the logo and the primary button |
+| 2026-12-17 | Fund team uses real names: Mark Dillemuth (default user, Partner), Emily Judge and Mariajosé Pineda González (Associates) replace Mei Lin; Priya, Daniel and Tom stay. Founders and companies stay fictional | Mark asked for it; guardrail 3 is narrowed for the team only |
+| 2026-12-17 | Suggested reserve = check (or deployed) x reserve ratio for the entry round; ratios and fund size (to $10B) are editable; every deal carries a round from Seed to Pre-IPO | Mark wants the tool to work for funds up to $10B from seed to pre-IPO |
+| 2026-12-17 | Markets attention index = weekly Hacker News stories and comments per vertical query, not web traffic; headlines from Firecrawl news search; data is a bundled snapshot rebuilt by `npm run markets:refresh` with `FIRECRAWL_API_KEY` in `.env.local` | Real traffic data needs a paid provider; HN counts are free and public. The script runs in Node so the Firecrawl key never reaches the browser |
+| 2026-12-17 | Markets shows real public headlines (titles, sources, links). This is the one place with real-world names; it never feeds deal agents | Mark asked for market news; deals stay fictional and separate |
+| 2026-12-17 | The first snapshot covers Fintech, Health and Climate counts and Climate headlines only; the other verticals say "not pulled yet" | Firecrawl credits ran low while pulling it; the refresh script fills the rest |
+| 2026-12-17 | Accepting an agent run files its drafts, appends its summary and next steps, and sets the check from the memo agent if none is set. It never approves a stage | Keeps approvals human |
 | 2026-12-17 | Passed and portfolio deals stop their day counters at the pass or close date (read from the activity log), and sort last on "longest in stage" | A closed deal has no live stage clock; no data model change needed |
 
 ## 14. Open questions
@@ -220,6 +264,9 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
+- 2026-12-17: Phase 2 built: stage agents with editable instructions, accept or discard, company chat, deck and data room viewers, five example emails, team names, rounds, reserves, fund settings, Markets page with a Firecrawl snapshot and refresh script. Checked in a browser (Parcelwise from email to Screen with agents, fund size to $10B, markets hover); build and lint pass. Live agents untested here (no key).
+
+- 2026-12-17: Phase 2 scoped: stage agents, company chat, example inbox and data rooms (sections 1, 3, 5a, 6).
 - 2026-12-17: Created Source of Truth and CLAUDE.md. No code written yet.
 - 2026-12-17: Live intake added behind the Settings toggle, with mock fallback (fallback path tested with a fake key; a real call is untested here because no key is available). Layer 6 polish: 404 page, page titles, scroll to top on navigation, 1024px board layout, orange and em dash audit, README and .env.example. Full demo path runs at 1024px and 1280px with no console errors; build and lint pass.
 - 2026-12-17: Layer 5 fund view built: five tiles, funnel, passes by reason, table by vertical. Checked that closing Northgrid and passing Lattice Pay updates every number.

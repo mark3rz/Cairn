@@ -1,13 +1,17 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { DEFAULT_USER_ID, SYSTEM_ID, makeSeed } from '../data/seed'
+import { agentFor } from '../data/agents'
+import { DEFAULT_FUND, DEFAULT_USER_ID, SYSTEM_ID, makeSeed } from '../data/seed'
 import { STAGES, stageDef, stageIndex } from '../data/stages'
 import type {
   ActivityEntry,
+  AgentRun,
+  ChatMessage,
   Company,
+  FundConfig,
   InboundEmail,
-  MonogramTint,
   PassReason,
+  Round,
   StageId,
   StageRecord,
   Vertical,
@@ -20,6 +24,7 @@ export interface IntakeFields {
   name: string
   oneLiner: string
   vertical: Vertical
+  round: Round
   ownerId: string
   founderName: string
   founderEmail: string
@@ -34,11 +39,11 @@ export interface UploadInput {
 
 interface CairnState {
   companies: Company[]
-  inboundEmail: InboundEmail
-  /** Id of the company created from the inbound email, once processed. */
-  intakeCompanyId: string | null
+  inbox: InboundEmail[]
+  fund: FundConfig
   currentUserId: string
-  liveIntake: boolean
+  /** Agents and intake call Claude when on and a key is set. */
+  liveAgents: boolean
 
   approveStage: (companyId: string, note?: string) => void
   passCompany: (companyId: string, reason: PassReason, note?: string) => void
@@ -47,25 +52,38 @@ interface CairnState {
   updateSummary: (companyId: string, stage: StageId, summary: string) => void
   addNextStep: (companyId: string, stage: StageId, text: string, ownerId: string, due: string | null) => void
   toggleNextStep: (companyId: string, stage: StageId, stepId: string) => void
-  createFromIntake: (fields: IntakeFields) => string
+
+  createFromEmail: (emailId: string, fields: IntakeFields) => string
+  archiveEmail: (emailId: string) => void
+
+  addAgentRun: (companyId: string, stage: StageId, run: AgentRun) => void
+  acceptAgentRun: (companyId: string, stage: StageId, runId: string) => void
+  discardAgentRun: (companyId: string, stage: StageId, runId: string) => void
+  setAgentInstructions: (companyId: string, stage: StageId, text: string | null) => void
+  addChatMessage: (companyId: string, message: Omit<ChatMessage, 'id' | 'at'>) => void
+
+  setCompanyRound: (companyId: string, round: Round) => void
+  updateFund: (patch: Partial<FundConfig>) => void
   setCurrentUser: (userId: string) => void
-  setLiveIntake: (on: boolean) => void
+  setLiveAgents: (on: boolean) => void
   resetDemo: () => void
 }
 
-const TINTS: MonogramTint[] = ['peach', 'sand', 'sage', 'sky', 'lilac', 'stone']
-
 function emptyStage(): StageRecord {
-  return { summary: '', nextSteps: [], documents: [], approval: null, enteredAt: null }
+  return { summary: '', nextSteps: [], documents: [], approval: null, enteredAt: null, agentRuns: [] }
 }
 
 function activity(by: string, kind: ActivityEntry['kind'], stage: StageId, text: string): ActivityEntry {
   return { id: newId('act'), at: new Date().toISOString(), by, kind, stage, text }
 }
 
+function docType(name: string): string {
+  return name.includes('.') ? (name.split('.').pop() ?? 'FILE').toUpperCase() : 'FILE'
+}
+
 function seedState() {
   const seed = makeSeed()
-  return { companies: seed.companies, inboundEmail: seed.inboundEmail, intakeCompanyId: null }
+  return { companies: seed.companies, inbox: seed.inbox, fund: DEFAULT_FUND }
 }
 
 export const useCairn = create<CairnState>()(
@@ -86,7 +104,7 @@ export const useCairn = create<CairnState>()(
       return {
         ...seedState(),
         currentUserId: DEFAULT_USER_ID,
-        liveIntake: false,
+        liveAgents: false,
 
         approveStage: (companyId, note) => {
           const by = get().currentUserId
@@ -137,9 +155,7 @@ export const useCairn = create<CairnState>()(
             if (c.status !== 'active' || idx === 0 || c.ownerId !== by) return
             const prev = STAGES[idx - 1]
             const now = new Date().toISOString()
-            c.activity.unshift(
-              activity(by, 'moved_back', c.currentStage, `Moved back to ${prev.label}: ${note.trim()}`),
-            )
+            c.activity.unshift(activity(by, 'moved_back', c.currentStage, `Moved back to ${prev.label}: ${note.trim()}`))
             c.stages[c.currentStage].enteredAt = null
             c.stages[prev.id].approval = null
             c.stages[prev.id].enteredAt = now
@@ -155,11 +171,12 @@ export const useCairn = create<CairnState>()(
             c.stages[stage].documents.push({
               id: newId('doc'),
               name: file.name,
-              type: file.name.includes('.') ? (file.name.split('.').pop() ?? 'FILE').toUpperCase() : 'FILE',
+              type: docType(file.name),
               requiredSlot: slot,
               uploadedBy: by,
               uploadedAt: new Date().toISOString(),
               sizeKb: Math.max(1, Math.round(file.sizeKb)),
+              source: 'upload',
             })
             c.activity.unshift(activity(by, 'upload', stage, `Uploaded ${file.name}`))
           })
@@ -187,51 +204,62 @@ export const useCairn = create<CairnState>()(
           })
         },
 
-        createFromIntake: (fields) => {
+        createFromEmail: (emailId, fields) => {
           const state = get()
-          if (state.intakeCompanyId) return state.intakeCompanyId
+          const email = state.inbox.find((e) => e.id === emailId)
+          if (!email) throw new Error(`Unknown email ${emailId}`)
+          if (email.companyId) return email.companyId
           const now = new Date().toISOString()
-          const email = state.inboundEmail
+          const by = state.currentUserId
           const base = slugify(fields.name) || 'company'
           const id = state.companies.some((c) => c.id === base) ? `${base}-${Date.now().toString(36)}` : base
+          const prefix = fields.name.replace(/[^A-Za-z0-9]/g, '') || 'Company'
           const stages = Object.fromEntries(STAGES.map((s) => [s.id, emptyStage()])) as Record<StageId, StageRecord>
+          const emailText = `From: ${email.fromName} <${email.fromEmail}>\nTo: ${email.to}\nSubject: ${email.subject}\n\n${email.body}`
           stages.inbound = {
-            summary: `${fields.oneLiner}. Raising ${formatUsd(fields.askUsd)}${
+            ...emptyStage(),
+            summary: `${fields.oneLiner}. ${fields.round} round, raising ${formatUsd(fields.askUsd)}${
               fields.valuationUsd ? ` at ${formatUsd(fields.valuationUsd)} post` : ''
-            }. Classified as a pitch by intake.`,
-            nextSteps: [],
+            }.`,
+            enteredAt: now,
             documents: [
               {
                 id: newId('doc'),
-                name: `${fields.name.replace(/[^A-Za-z0-9]/g, '') || 'Company'}_pitch_email.eml`,
+                name: `${prefix}_pitch_email.eml`,
                 type: 'EML',
                 requiredSlot: 'pitch_email',
                 uploadedBy: SYSTEM_ID,
                 uploadedAt: now,
-                sizeKb: 8,
+                sizeKb: Math.max(2, Math.round(emailText.length / 1024)),
+                content: emailText,
+                source: 'intake',
               },
-              {
-                id: newId('doc'),
-                name: email.attachment.name,
-                type: 'PDF',
-                requiredSlot: 'pitch_deck',
-                uploadedBy: SYSTEM_ID,
-                uploadedAt: now,
-                sizeKb: email.attachment.sizeKb,
-              },
+              ...(email.deck
+                ? [
+                    {
+                      id: newId('doc'),
+                      name: email.deck.fileName,
+                      type: 'PDF',
+                      requiredSlot: 'pitch_deck',
+                      uploadedBy: SYSTEM_ID,
+                      uploadedAt: now,
+                      sizeKb: email.deck.sizeKb,
+                      source: 'intake' as const,
+                    },
+                  ]
+                : []),
             ],
-            approval: null,
-            enteredAt: now,
           }
           const company: Company = {
             id,
             name: fields.name.trim(),
             oneLiner: fields.oneLiner.trim(),
             vertical: fields.vertical,
+            round: fields.round,
             ownerId: fields.ownerId,
             founderName: fields.founderName.trim(),
             founderEmail: fields.founderEmail.trim(),
-            monogramColor: TINTS[state.companies.length % TINTS.length],
+            monogramColor: email.monogramColor,
             receivedAt: now,
             currentStage: 'inbound',
             stageEnteredAt: now,
@@ -243,28 +271,118 @@ export const useCairn = create<CairnState>()(
             deployedUsd: 0,
             stages,
             activity: [
-              activity(SYSTEM_ID, 'upload', 'inbound', `Attached ${email.attachment.name} from the pitch email`),
-              activity(
-                state.currentUserId,
-                'created',
-                'inbound',
-                'Deal created from the inbound email after review of intake fields',
-              ),
+              ...(email.deck
+                ? [activity(SYSTEM_ID, 'upload', 'inbound', `Attached ${email.deck.fileName} from the pitch email`)]
+                : []),
+              activity(by, 'created', 'inbound', 'Deal created from the inbound email after review of intake fields'),
             ],
+            deck: email.deck,
+            dataRoom: email.dataRoom,
+            claimChecks: email.claimChecks,
+            chat: [],
+            agentInstructions: {},
+            sourceEmailId: email.id,
           }
-          set({ companies: [company, ...state.companies], intakeCompanyId: id })
+          set({
+            companies: [company, ...state.companies],
+            inbox: state.inbox.map((e) => (e.id === emailId ? { ...e, status: 'created', companyId: id } : e)),
+          })
           return id
         },
 
+        archiveEmail: (emailId) =>
+          set((state) => ({
+            inbox: state.inbox.map((e) => (e.id === emailId && e.status === 'new' ? { ...e, status: 'archived' } : e)),
+          })),
+
+        addAgentRun: (companyId, stage, run) => {
+          update(companyId, (c) => {
+            if (!isEditable(c, stage)) return
+            c.stages[stage].agentRuns.unshift(run)
+            c.activity.unshift(
+              activity(run.startedBy, 'agent_run', stage, `Ran ${agentFor(stage).name}${run.source === 'live' ? ' (Claude)' : ''}`),
+            )
+          })
+        },
+
+        acceptAgentRun: (companyId, stage, runId) => {
+          const by = get().currentUserId
+          update(companyId, (c) => {
+            if (!isEditable(c, stage)) return
+            const record = c.stages[stage]
+            const run = record.agentRuns.find((r) => r.id === runId)
+            if (!run || run.status !== 'proposed') return
+            const now = new Date().toISOString()
+            run.status = 'accepted'
+            run.decidedBy = by
+            run.decidedAt = now
+            for (const draft of run.drafts) {
+              record.documents.push({
+                id: newId('doc'),
+                name: draft.name,
+                type: docType(draft.name),
+                requiredSlot: draft.slot,
+                uploadedBy: by,
+                uploadedAt: now,
+                sizeKb: Math.max(1, Math.round(draft.content.length / 1024)),
+                content: draft.content,
+                source: draft.fromDataRoom ? 'data_room' : 'agent',
+              })
+            }
+            record.summary = record.summary.trim() ? `${record.summary.trim()}\n\n${run.summary}` : run.summary
+            for (const text of run.nextSteps) {
+              record.nextSteps.push({ id: newId('step'), text, ownerId: c.ownerId, due: null, done: false })
+            }
+            if (run.proposedCheckUsd && c.checkUsd === null) c.checkUsd = run.proposedCheckUsd
+            c.activity.unshift(
+              activity(
+                by,
+                'agent_accepted',
+                stage,
+                `Accepted ${agentFor(stage).name} output: ${run.drafts.length} ${run.drafts.length === 1 ? 'document' : 'documents'}`,
+              ),
+            )
+          })
+        },
+
+        discardAgentRun: (companyId, stage, runId) => {
+          const by = get().currentUserId
+          update(companyId, (c) => {
+            const run = c.stages[stage].agentRuns.find((r) => r.id === runId)
+            if (!run || run.status !== 'proposed') return
+            run.status = 'discarded'
+            run.decidedBy = by
+            run.decidedAt = new Date().toISOString()
+            c.activity.unshift(activity(by, 'agent_discarded', stage, `Discarded ${agentFor(stage).name} output`))
+          })
+        },
+
+        setAgentInstructions: (companyId, stage, text) => {
+          update(companyId, (c) => {
+            if (text === null || !text.trim()) delete c.agentInstructions[stage]
+            else c.agentInstructions[stage] = text
+          })
+        },
+
+        addChatMessage: (companyId, message) => {
+          update(companyId, (c) => {
+            c.chat.push({ id: newId('chat'), at: new Date().toISOString(), ...message })
+          })
+        },
+
+        setCompanyRound: (companyId, round) => update(companyId, (c) => void (c.round = round)),
+        updateFund: (patch) => set((state) => ({ fund: { ...state.fund, ...patch } })),
         setCurrentUser: (userId) => set({ currentUserId: userId }),
-        setLiveIntake: (on) => set({ liveIntake: on }),
-        resetDemo: () => set({ ...seedState(), currentUserId: DEFAULT_USER_ID, liveIntake: false }),
+        setLiveAgents: (on) => set({ liveAgents: on }),
+        resetDemo: () => set({ ...seedState(), currentUserId: DEFAULT_USER_ID, liveAgents: false }),
       }
     },
     {
-      name: 'cairn-demo-v1',
+      name: 'cairn-demo',
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      // Older saved demos predate agents and the example inbox; start them fresh.
+      migrate: () => ({ ...seedState(), currentUserId: DEFAULT_USER_ID, liveAgents: false }) as unknown as CairnState,
     },
   ),
 )

@@ -2,30 +2,44 @@ import { useRef, useState } from 'react'
 import { CircleCheck, Circle, FileText, Upload } from 'lucide-react'
 import { stageDef } from '../../data/stages'
 import { personName } from '../../data/seed'
-import type { Company, DocumentItem, StageId } from '../../data/types'
+import type { Company, DocumentItem, DocumentSource, StageId } from '../../data/types'
 import { formatSize } from '../../lib/format'
 import { isEditable } from '../../lib/rules'
 import { formatDate } from '../../lib/time'
 import { useCairn } from '../../store/useCairn'
 import Button from '../ui/Button'
+import DocViewer from '../ui/DocViewer'
 
 interface Props {
   company: Company
   stage: StageId
 }
 
+const SOURCE_TEXT: Record<DocumentSource, string | null> = { agent: 'Agent draft', data_room: 'Data room', intake: 'From email', upload: null }
+
 function FileRow({ doc }: { doc: DocumentItem }) {
+  const [open, setOpen] = useState(false)
+  const source = doc.source ? SOURCE_TEXT[doc.source] : null
+  const name = doc.content ? (
+    <button className="group-hover-link block max-w-full truncate text-left font-medium text-ink-900" title={`Open ${doc.name}`} onClick={() => setOpen(true)}>
+      {doc.name}
+    </button>
+  ) : (
+    <div className="truncate font-medium text-ink-900" title={doc.name}>
+      {doc.name}
+    </div>
+  )
   return (
-    <li className="flex items-start gap-2 py-1.5 text-sm">
+    <li className="group flex items-start gap-2 py-1.5 text-sm">
       <FileText size={15} className="mt-0.5 shrink-0 text-ink-500" />
       <div className="min-w-0">
-        <div className="truncate font-medium text-ink-900" title={doc.name}>
-          {doc.name}
-        </div>
+        {name}
         <div className="text-xs text-ink-500">
+          {source ? `${source} · ` : ''}
           {doc.type} · {formatSize(doc.sizeKb)} · {personName(doc.uploadedBy)}, {formatDate(doc.uploadedAt)}
         </div>
       </div>
+      {open && doc.content && <DocViewer name={doc.name} content={doc.content} onClose={() => setOpen(false)} />}
     </li>
   )
 }

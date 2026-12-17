@@ -1,7 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { STAGES } from '../../data/stages'
 import type { Company } from '../../data/types'
+import { formatUsd } from '../../lib/format'
+import { suggestedReserve } from '../../lib/fund'
 import { daysInProcess } from '../../lib/time'
+import { useCairn } from '../../store/useCairn'
 import Monogram from '../ui/Monogram'
 import PersonChip from '../ui/PersonChip'
 import StageCell from './StageCell'
@@ -13,6 +16,7 @@ interface Props {
 
 export default function BoardTable({ companies, now }: Props) {
   const navigate = useNavigate()
+  const fund = useCairn((s) => s.fund)
 
   return (
     <div className="card overflow-x-auto">
@@ -22,8 +26,14 @@ export default function BoardTable({ companies, now }: Props) {
             <th className="eyebrow w-auto px-4 py-3">Company</th>
             <th className="eyebrow w-[64px] px-3 py-3 xl:w-[120px]">Owner</th>
             <th className="eyebrow w-[64px] px-3 py-3 text-right xl:w-[76px]" title="Days since the pitch arrived">Days</th>
+            <th
+              className="eyebrow w-[84px] px-3 py-3 text-right xl:w-[100px]"
+              title="Suggested follow-on reserve: check times the reserve ratio for the entry round"
+            >
+              Reserve
+            </th>
             {STAGES.map((s) => (
-              <th key={s.id} className="eyebrow w-[80px] px-1 xl:w-[100px] py-3 text-center">
+              <th key={s.id} className="eyebrow w-[72px] px-1 xl:w-[96px] py-3 text-center">
                 {s.label}
               </th>
             ))}
@@ -50,7 +60,7 @@ export default function BoardTable({ companies, now }: Props) {
                       {c.name}
                     </Link>
                     <div className="truncate text-xs text-ink-500">
-                      {c.vertical} · {c.oneLiner}
+                      {c.vertical} · {c.round} · {c.oneLiner}
                     </div>
                   </div>
                 </div>
@@ -62,6 +72,9 @@ export default function BoardTable({ companies, now }: Props) {
                 <span className="font-semibold text-ink-900">{daysInProcess(c, now)}</span>
                 <span className="text-ink-500"> d</span>
               </td>
+              <td className="px-3 py-3 text-right">
+                <ReserveCell company={c} reserve={suggestedReserve(c, fund)} ratio={fund.reserveRatios[c.round]} />
+              </td>
               {STAGES.map((s) => (
                 <td key={s.id} className="px-1 py-3 text-center">
                   <StageCell company={c} stage={s.id} now={now} />
@@ -72,5 +85,17 @@ export default function BoardTable({ companies, now }: Props) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+function ReserveCell({ company, reserve, ratio }: { company: Company; reserve: number; ratio: number }) {
+  if (!reserve) {
+    return <span className="text-ink-400" title={company.status === 'passed' ? 'Passed deals hold no reserve' : 'No check proposed yet'}>-</span>
+  }
+  return (
+    <span title={`${ratio}x the ${company.status === 'portfolio' ? 'deployed' : 'proposed'} check at ${company.round}`}>
+      <span className="font-semibold text-ink-900">{formatUsd(reserve)}</span>
+      <span className="block text-[11px] text-ink-500">{ratio}x</span>
+    </span>
   )
 }

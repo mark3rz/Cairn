@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { PEOPLE } from '../../data/seed'
-import { VERTICALS } from '../../data/types'
-import type { Vertical } from '../../data/types'
+import { ROUNDS, VERTICALS } from '../../data/types'
+import type { Round, Vertical } from '../../data/types'
 import type { IntakeResult } from '../../lib/intake'
 import { percent } from '../../lib/format'
 import type { IntakeFields } from '../../store/useCairn'
@@ -12,6 +12,7 @@ interface Props {
   result: IntakeResult
   onCreate: (fields: IntakeFields) => void
   onDiscard: () => void
+  onArchive: () => void
 }
 
 function Field({ label, reason, children }: { label: string; reason?: string; children: ReactNode }) {
@@ -27,7 +28,8 @@ function Field({ label, reason, children }: { label: string; reason?: string; ch
 const toMillions = (usd: number | null) => (usd === null ? '' : String(usd / 1_000_000))
 const fromMillions = (v: string) => (v.trim() === '' ? null : Math.round(Number(v) * 1_000_000))
 
-export default function IntakeForm({ result, onCreate, onDiscard }: Props) {
+export default function IntakeForm({ result, onCreate, onDiscard, onArchive }: Props) {
+  const [forcePitch, setForcePitch] = useState(false)
   const [f, setF] = useState(result.fields)
   const [ask, setAsk] = useState(toMillions(result.fields.askUsd))
   const [valuation, setValuation] = useState(toMillions(result.fields.valuationUsd))
@@ -42,6 +44,28 @@ export default function IntakeForm({ result, onCreate, onDiscard }: Props) {
     (askUsd === null || !(askUsd > 0)) && 'Ask',
     valuation.trim() !== '' && !(valuationUsd !== null && valuationUsd > 0) && 'Post-money',
   ].filter((p): p is string => Boolean(p))
+
+  if (!result.isPitch && !forcePitch) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-card border border-line bg-subtle p-4">
+          <div className="flex items-center justify-between">
+            <span className="section-heading">Not a pitch</span>
+            <span className="text-sm font-semibold text-ink-900">{percent(result.confidence)} confidence</span>
+          </div>
+          <p className="mt-1 text-sm text-ink-700">{result.classificationReason}</p>
+        </div>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="pass" onClick={() => setForcePitch(true)}>
+            It is a pitch, create a deal
+          </Button>
+          <Button variant="primary" onClick={onArchive}>
+            Archive
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -73,12 +97,21 @@ export default function IntakeForm({ result, onCreate, onDiscard }: Props) {
             <input className="field" value={f.oneLiner} onChange={(e) => set('oneLiner', e.target.value)} />
           </Field>
         </div>
+        <Field label="Round">
+          <select className="field" value={f.round} onChange={(e) => set('round', e.target.value as Round)}>
+            {ROUNDS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </Field>
         <Field label="Founder">
           <input className="field" value={f.founderName} onChange={(e) => set('founderName', e.target.value)} />
         </Field>
-        <Field label="Founder email">
-          <input className="field" value={f.founderEmail} onChange={(e) => set('founderEmail', e.target.value)} />
-        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Founder email">
+            <input className="field" value={f.founderEmail} onChange={(e) => set('founderEmail', e.target.value)} />
+          </Field>
+        </div>
         <Field label="Ask ($M)" reason={result.reasons.askUsd}>
           <input className="field" inputMode="decimal" value={ask} onChange={(e) => setAsk(e.target.value)} />
         </Field>
