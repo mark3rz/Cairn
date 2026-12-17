@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import ScrollToTop from './components/ScrollToTop'
 import TopBar from './components/TopBar'
 import BoardPage from './pages/BoardPage'
 import CompanyPage from './pages/CompanyPage'
@@ -9,6 +10,7 @@ import NotFoundPage from './pages/NotFoundPage'
 export default function App() {
   return (
     <div className="min-h-screen bg-white">
+      <ScrollToTop />
       <TopBar />
       <main className="mx-auto max-w-[1280px] px-6 pb-16 pt-8">
         <Routes>

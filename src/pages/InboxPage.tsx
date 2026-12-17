@@ -9,7 +9,7 @@ import type { IntakeResult } from '../lib/intake'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useCairn } from '../store/useCairn'
 
-type Phase = { kind: 'idle' } | { kind: 'running' } | { kind: 'review'; result: IntakeResult }
+type Phase = { kind: 'idle' } | { kind: 'running' } | { kind: 'review'; result: IntakeResult; note: string | null }
 
 export default function InboxPage() {
   usePageTitle('Inbox')
@@ -18,12 +18,13 @@ export default function InboxPage() {
   const intakeCompanyId = useCairn((s) => s.intakeCompanyId)
   const created = useCairn((s) => s.companies.find((c) => c.id === s.intakeCompanyId))
   const createFromIntake = useCairn((s) => s.createFromIntake)
+  const liveIntake = useCairn((s) => s.liveIntake)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
 
   const process = async () => {
     setPhase({ kind: 'running' })
-    const result = await runIntake(email)
-    setPhase({ kind: 'review', result })
+    const { result, fellBack } = await runIntake(email, liveIntake)
+    setPhase({ kind: 'review', result, note: fellBack })
   }
 
   return (
@@ -67,7 +68,8 @@ export default function InboxPage() {
               <ProcessingSteps />
             </div>
           ) : (
-            <div className="mt-4">
+            <div className="mt-4 space-y-3">
+              {phase.note && <p className="text-xs font-semibold text-amber">{phase.note}</p>}
               <IntakeForm
                 result={phase.result}
                 onDiscard={() => setPhase({ kind: 'idle' })}

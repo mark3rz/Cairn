@@ -16,14 +16,14 @@ export default function BoardTable({ companies, now }: Props) {
 
   return (
     <div className="card overflow-x-auto">
-      <table className="w-full min-w-[1100px] table-fixed border-collapse text-left text-sm">
+      <table className="w-full min-w-[960px] table-fixed border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line bg-subtle">
             <th className="eyebrow w-auto px-4 py-3">Company</th>
-            <th className="eyebrow w-[120px] px-3 py-3">Owner</th>
-            <th className="eyebrow w-[76px] px-3 py-3 text-right" title="Days since the pitch arrived">Days</th>
+            <th className="eyebrow w-[64px] px-3 py-3 xl:w-[120px]">Owner</th>
+            <th className="eyebrow w-[64px] px-3 py-3 text-right xl:w-[76px]" title="Days since the pitch arrived">Days</th>
             {STAGES.map((s) => (
-              <th key={s.id} className="eyebrow w-[100px] px-1 py-3 text-center">
+              <th key={s.id} className="eyebrow w-[80px] px-1 xl:w-[100px] py-3 text-center">
                 {s.label}
               </th>
             ))}
@@ -56,7 +56,7 @@ export default function BoardTable({ companies, now }: Props) {
                 </div>
               </td>
               <td className="px-3 py-3">
-                <PersonChip personId={c.ownerId} firstNameOnly />
+                <PersonChip personId={c.ownerId} firstNameOnly nameClassName="hidden xl:inline" />
               </td>
               <td className="px-3 py-3 text-right">
                 <span className="font-semibold text-ink-900">{daysInProcess(c, now)}</span>

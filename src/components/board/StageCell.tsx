@@ -46,9 +46,10 @@ export default function StageCell({ company, stage, now }: Props) {
   return (
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full border border-orange bg-orange-100 px-2 py-0.5 text-[11px] font-bold ${SLA_TEXT[sla]}`}
-      title={sla === 'ok' ? 'Within SLA' : sla === 'amber' ? 'Past amber SLA' : 'Past red SLA'}
+      title={`Day ${days} in stage. ${sla === 'ok' ? 'Within SLA' : sla === 'amber' ? 'Past amber SLA' : 'Past red SLA'}`}
     >
-      Day {days} in stage
+      Day {days}
+      <span className="hidden xl:inline">&nbsp;in stage</span>
     </span>
   )
 }

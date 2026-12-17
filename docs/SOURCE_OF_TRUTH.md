@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 Owner: Mark Dillemuth and team
-Status: Building (Layers 1 to 5 done)
+Status: Prototype complete (Layers 1 to 6 done)
 
 This is the canonical record for Cairn. When anything conflicts with it (a prompt, a chat, a README), this file wins. Update it whenever a decision or the build status changes.
 
@@ -176,7 +176,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: running intake creates Parcelwise at Inbound with day 0 and routes to its page.
 - [x] **Layer 5: Fund view.** Tiles and two charts computed from the store.
   Check: numbers update when a deal closes or is passed.
-- [ ] **Layer 6: Polish.** Empty states, hover and focus, orange audit, confirm dialogs, 1024px sanity, page titles.
+- [x] **Layer 6: Polish.** Empty states, hover and focus, orange audit, confirm dialogs, 1024px sanity, page titles.
   Check: full demo path runs with no errors; `npm run build` and `npm run lint` pass.
 
 ## 12. Demo path
@@ -206,6 +206,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Orchard Foods sits at day 11 in Screen (red) and Tessel Health at day 24 in Diligence (amber) | Demo shows both timing colors on the board |
 | 2026-12-17 | Current-stage pills on the board count as one orange element type, even though each active row has one | The spec requires an orange pill per current stage; the three-element cap is applied per element type |
 | 2026-12-17 | Move back clears the earlier stage's approval and keeps all documents; only the owner sees it enabled (others get a tooltip). Uploads use a real file picker but store only name, size, uploader and time | Keeps the paper trail honest without real file storage |
+| 2026-12-17 | Keep the live intake toggle and add `@anthropic-ai/sdk` for it (Mark approved on 2026-12-17). It calls `claude-opus-5-5` at low effort with a JSON schema and server-side refusal fallback, reads only the one email, is loaded only when used, and falls back to the mock on any failure | In scope and off by default; the demo never depends on it |
+| 2026-12-17 | Board stage pills read "Day N in stage" at 1280px and "Day N" below that (full text in the tooltip); owner names collapse to initials below 1280px | Board fits a 1024px screen without sideways scrolling |
 | 2026-12-17 | Fund tiles: capital in play = proposed checks on active deals; average days per stage = mean of every approved stage (entered to approved); pass rate = passed / (passed + portfolio) | Each is computed from the store, so it moves when a deal closes or passes |
 | 2026-12-17 | Charts are single-series ink bars with no orange, no legend, and value labels | Keeps the orange budget for the logo and the primary button |
 | 2026-12-17 | Passed and portfolio deals stop their day counters at the pass or close date (read from the activity log), and sort last on "longest in stage" | A closed deal has no live stage clock; no data model change needed |
@@ -214,11 +216,12 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 - Do the seven stage names match how a fund the team knows actually runs?
 - Is $100M with $1M to $3M checks the right placeholder?
-- Do we want the live intake toggle at all, or drop it to save time?
+- ~~Do we want the live intake toggle at all?~~ Decided: keep it (see decision log).
 
 ## 15. Change log
 
 - 2026-12-17: Created Source of Truth and CLAUDE.md. No code written yet.
+- 2026-12-17: Live intake added behind the Settings toggle, with mock fallback (fallback path tested with a fake key; a real call is untested here because no key is available). Layer 6 polish: 404 page, page titles, scroll to top on navigation, 1024px board layout, orange and em dash audit, README and .env.example. Full demo path runs at 1024px and 1280px with no console errors; build and lint pass.
 - 2026-12-17: Layer 5 fund view built: five tiles, funnel, passes by reason, table by vertical. Checked that closing Northgrid and passing Lattice Pay updates every number.
 - 2026-12-17: Layer 4 inbox built: email view, mocked intake with a short animation, editable fields with reasons, claims to check, approve and create. Parcelwise lands at Inbound, day 0, with the pitch email and deck filled in its slots. Checked in a browser.
 - 2026-12-17: Layer 3 company page built: header numbers, stage bar, stage panel (documents, summary, next steps, approval gated on required slots with a tooltip), read-only past stages, pass and move-back dialogs, activity log. Checked in a browser.

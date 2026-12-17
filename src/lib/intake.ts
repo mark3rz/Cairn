@@ -70,8 +70,26 @@ export function isVertical(value: string): value is Vertical {
 
 const MOCK_DELAY_MS = 1600
 
-/** Runs intake for one email. Always resolves; the mock is the fallback. */
-export async function runIntake(email: InboundEmail): Promise<IntakeResult> {
-  await new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
-  return mockIntake(email)
+export interface IntakeRun {
+  result: IntakeResult
+  /** Set when live intake was requested but the mock was used instead. */
+  fellBack: string | null
+}
+
+/** Runs intake for one email. Always resolves: any live failure falls back to the mock. */
+export async function runIntake(email: InboundEmail, live: boolean): Promise<IntakeRun> {
+  const delay = new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
+  if (live && hasLiveKey()) {
+    try {
+      const { liveIntake } = await import('./liveIntake')
+      const [result] = await Promise.all([liveIntake(email), delay])
+      return { result, fellBack: null }
+    } catch (err) {
+      console.warn('Live intake failed, using the mock', err)
+      await delay
+      return { result: mockIntake(email), fellBack: 'Live intake failed, so the mock was used.' }
+    }
+  }
+  await delay
+  return { result: mockIntake(email), fellBack: null }
 }
