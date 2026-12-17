@@ -13,6 +13,10 @@ Data lives in your browser (`localStorage`). Use Settings (top right) to reset t
 
 Every stage has an agent. It runs a deterministic mock by default; live agents (intake, stage agents and chat replies) are optional and off by default. To try it, copy `.env.example` to `.env.local` and set `VITE_ANTHROPIC_API_KEY`. The key is read in the browser, so use it only on your own machine and never commit `.env.local`. Without a key, or if the call fails, the mocked intake runs instead.
 
+## Dev view
+
+`/dev` shows every agent behind the seven stage agents: the step pipeline for each stage, which agents are in prod, test or dev, how often they run, how often investors keep their output, tokens, cost per run and the connectors they need. Drag an agent from the à la carte catalog onto a stage to add it in dev, then promote it. Investor feedback from the company page lands in the feedback inbox, and replies show back on the company page. Usage before today and catalog stars are demo numbers. GitHub links open the agent's source or a pre-filled issue for a person to submit.
+
 ## Markets
 
 The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal on the board covers.

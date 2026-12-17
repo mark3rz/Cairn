@@ -3,6 +3,7 @@ import ScrollToTop from './components/ScrollToTop'
 import TopBar from './components/TopBar'
 import BoardPage from './pages/BoardPage'
 import CompanyPage from './pages/CompanyPage'
+import DevPage from './pages/DevPage'
 import FundPage from './pages/FundPage'
 import InboxPage from './pages/InboxPage'
 import MarketsPage from './pages/MarketsPage'
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/fund" element={<FundPage />} />
           <Route path="/markets" element={<MarketsPage />} />
           <Route path="/inbox" element={<InboxPage />} />
+          <Route path="/dev" element={<DevPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

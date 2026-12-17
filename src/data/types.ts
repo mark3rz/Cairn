@@ -123,6 +123,8 @@ export interface AgentRun {
   nextSteps: string[]
   /** Check size the memo agent proposes; set on the company when accepted. */
   proposedCheckUsd?: number
+  /** Prod step agents that ran inside this run, in order. */
+  steps?: string[]
   status: 'proposed' | 'accepted' | 'discarded'
   decidedBy?: string
   decidedAt?: string
@@ -243,3 +245,75 @@ export interface InboundEmail {
 export const VERTICALS: Vertical[] = ['Fintech', 'Health', 'Climate', 'AI Infra', 'Consumer', 'Industrial']
 
 export const PASS_REASONS: PassReason[] = ['Market', 'Team', 'Valuation', 'Fit', 'Timing', 'Other']
+
+/* ---------- Agent operations (dev view) ---------- */
+
+export type AgentEnv = 'prod' | 'test' | 'dev'
+
+export const AGENT_ENVS: AgentEnv[] = ['prod', 'test', 'dev']
+
+/**
+ * One node in the agent network. Each stage has one lead agent (what the investor sees)
+ * and step agents that the lead runs in order. Only prod steps run on the board.
+ */
+export interface RegistryAgent {
+  id: string
+  name: string
+  stage: StageId
+  role: 'lead' | 'step'
+  env: AgentEnv
+  /** Part of the Cairn offering, or built in-house by the fund. */
+  origin: 'cairn' | 'internal' | 'catalog'
+  does: string
+  /** Path in the GitHub repo where its logic lives. */
+  sourcePath: string
+  version: number
+  /** Order within the stage's pipeline. */
+  order: number
+  retired?: boolean
+  /** Average tokens per run, for load and cost. */
+  tokensIn: number
+  tokensOut: number
+  /** Outside systems it needs (data rooms, CRMs, cap table tools). */
+  connectors: string[]
+  /** Catalog item it was installed from, for à la carte agents. */
+  catalogKey?: string
+  /** Step agent this one takes over from when it reaches prod. */
+  replaces?: string
+}
+
+export type FeedbackStatus = 'new' | 'in_dev' | 'shipped' | 'declined'
+
+/** What an investor said about a stage agent, and what the dev side did about it. */
+export interface AgentFeedback {
+  id: string
+  at: string
+  by: string
+  stage: StageId
+  /** The lead agent the investor ran. */
+  agentId: string
+  runId: string | null
+  companyId: string | null
+  rating: 'up' | 'down' | null
+  comment: string
+  /** An idea for a new agent, if any. */
+  suggestion: string
+  status: FeedbackStatus
+  /** Dev reply, shown back to the investor on the board. */
+  response: string
+  /** Registry agent built or changed because of this feedback. */
+  linkedAgentId: string | null
+  /** True for the bundled demo history. */
+  demo?: boolean
+}
+
+/** A change to the agent network, shown in the dev log and, for prod, on the stage panel. */
+export interface AgentChange {
+  id: string
+  at: string
+  by: string
+  stage: StageId
+  agentId: string
+  text: string
+  feedbackIds: string[]
+}

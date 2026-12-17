@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Bot, Loader2, Pencil } from 'lucide-react'
 import { agentFor } from '../../data/agents'
 import { personName } from '../../data/seed'
 import type { Company, StageId } from '../../data/types'
+import { formatCost, formatTokens, pipelineLoad, prodPipeline } from '../../lib/agentOps'
 import { buildInput } from '../../lib/agents/context'
 import { runAgent } from '../../lib/agents/run'
 import { isEditable } from '../../lib/rules'
@@ -10,6 +12,8 @@ import { formatDateTime } from '../../lib/time'
 import { useCairn } from '../../store/useCairn'
 import Button from '../ui/Button'
 import AgentRunCard from './AgentRunCard'
+import AgentUpdates from './AgentUpdates'
+import FeedbackPrompt from './FeedbackPrompt'
 
 interface Props {
   company: Company
@@ -29,6 +33,8 @@ export default function AgentSection({ company, stage }: Props) {
   const acceptAgentRun = useCairn((s) => s.acceptAgentRun)
   const discardAgentRun = useCairn((s) => s.discardAgentRun)
   const setAgentInstructions = useCairn((s) => s.setAgentInstructions)
+  const registry = useCairn((s) => s.registry)
+  const feedback = useCairn((s) => s.feedback)
 
   const [running, setRunning] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -40,12 +46,16 @@ export default function AgentSection({ company, stage }: Props) {
   const runs = company.stages[stage].agentRuns
   const pending = runs.find((r) => r.status === 'proposed') ?? null
   const history = runs.filter((r) => r !== pending)
+  const steps = prodPipeline(registry, stage).filter((a) => a.role === 'step')
+  const load = pipelineLoad(registry, stage)
+  const lastDecided = runs.find((r) => r.status !== 'proposed')
+  const askFeedback = editable && lastDecided && lastDecided === runs[0] && !feedback.some((f) => f.runId === lastDecided.id)
 
   const run = async () => {
     setRunning(true)
     try {
       const input = buildInput(company, stage, fund, inbox)
-      const result = await runAgent(input, live, currentUserId)
+      const result = await runAgent(input, live, currentUserId, steps.map((a) => a.id))
       addAgentRun(company.id, stage, result)
     } finally {
       setRunning(false)
@@ -69,6 +79,13 @@ export default function AgentSection({ company, stage }: Props) {
             <p className="text-sm text-ink-700">{agent.does}</p>
             <p className="mt-1 text-xs text-ink-500">
               Reads: {agent.reads.join(', ')}, and this company's chat. {custom ? 'Using your edited instructions.' : ''}
+            </p>
+            <p className="mt-0.5 text-xs text-ink-500">
+              Runs {steps.length} {steps.length === 1 ? 'step' : 'steps'} · about {formatTokens(load.tokensIn + load.tokensOut)} tokens,{' '}
+              {formatCost(load.cost)} a run ·{' '}
+              <Link to={`/dev?agent=${agent.id}`} className="link-tertiary">
+                Dev view
+              </Link>
             </p>
           </div>
         </div>
@@ -137,6 +154,12 @@ export default function AgentSection({ company, stage }: Props) {
           {editable ? 'Not run yet. The agent drafts; you decide what is kept.' : 'No agent runs at this stage.'}
         </p>
       )}
+
+      {askFeedback && lastDecided && (
+        <FeedbackPrompt key={lastDecided.id} companyId={company.id} stage={stage} run={lastDecided} agentName={agent.name} />
+      )}
+
+      <AgentUpdates stage={stage} agentId={agent.id} />
 
       {history.length > 0 && (
         <div className="mt-3">

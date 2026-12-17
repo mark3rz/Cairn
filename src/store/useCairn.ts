@@ -1,10 +1,18 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { agentFor } from '../data/agents'
+import { SEED_REGISTRY } from '../data/agentRegistry'
+import type { AgentDay } from '../data/agentHistory'
+import { makeAgentHistory, makeSeedChanges, makeSeedFeedback } from '../data/agentHistory'
 import { DEFAULT_FUND, DEFAULT_USER_ID, SYSTEM_ID, makeSeed } from '../data/seed'
 import { STAGES, stageDef, stageIndex } from '../data/stages'
 import type {
   ActivityEntry,
+  AgentChange,
+  AgentEnv,
+  AgentFeedback,
+  FeedbackStatus,
+  RegistryAgent,
   AgentRun,
   ChatMessage,
   Company,
@@ -44,6 +52,13 @@ interface CairnState {
   currentUserId: string
   /** Agents and intake call Claude when on and a key is set. */
   liveAgents: boolean
+  /** Agent network, demo usage history, investor feedback, and the change log (dev view). */
+  registry: RegistryAgent[]
+  agentHistory: AgentDay[]
+  feedback: AgentFeedback[]
+  agentChanges: AgentChange[]
+  /** Catalog items this fund starred. */
+  starred: string[]
 
   approveStage: (companyId: string, note?: string) => void
   passCompany: (companyId: string, reason: PassReason, note?: string) => void
@@ -62,12 +77,33 @@ interface CairnState {
   setAgentInstructions: (companyId: string, stage: StageId, text: string | null) => void
   addChatMessage: (companyId: string, message: Omit<ChatMessage, 'id' | 'at'>) => void
 
+  addFeedback: (input: Pick<AgentFeedback, 'stage' | 'agentId' | 'runId' | 'companyId' | 'rating' | 'comment' | 'suggestion'>) => void
+  respondToFeedback: (id: string, status: FeedbackStatus, response: string, linkedAgentId: string | null) => void
+  installAgent: (input: NewAgentInput) => string
+  moveAgent: (id: string, direction: 'promote' | 'demote') => void
+  retireAgent: (id: string) => void
+  toggleStar: (key: string) => void
+
   setCompanyRound: (companyId: string, round: Round) => void
   updateFund: (patch: Partial<FundConfig>) => void
   setCurrentUser: (userId: string) => void
   setLiveAgents: (on: boolean) => void
   resetDemo: () => void
 }
+
+export interface NewAgentInput {
+  stage: StageId
+  name: string
+  does: string
+  origin: RegistryAgent['origin']
+  tokensIn: number
+  tokensOut: number
+  connectors: string[]
+  catalogKey?: string
+}
+
+const NEXT_ENV: Record<AgentEnv, AgentEnv | null> = { dev: 'test', test: 'prod', prod: null }
+const PREV_ENV: Record<AgentEnv, AgentEnv | null> = { prod: 'test', test: 'dev', dev: null }
 
 function emptyStage(): StageRecord {
   return { summary: '', nextSteps: [], documents: [], approval: null, enteredAt: null, agentRuns: [] }
@@ -83,7 +119,17 @@ function docType(name: string): string {
 
 function seedState() {
   const seed = makeSeed()
-  return { companies: seed.companies, inbox: seed.inbox, fund: DEFAULT_FUND }
+  const now = new Date()
+  return {
+    companies: seed.companies,
+    inbox: seed.inbox,
+    fund: DEFAULT_FUND,
+    registry: structuredClone(SEED_REGISTRY),
+    agentHistory: makeAgentHistory(now),
+    feedback: makeSeedFeedback(now),
+    agentChanges: makeSeedChanges(now),
+    starred: [] as string[],
+  }
 }
 
 export const useCairn = create<CairnState>()(
@@ -370,6 +416,102 @@ export const useCairn = create<CairnState>()(
           })
         },
 
+        addFeedback: (input) =>
+          set((state) => ({
+            feedback: [
+              {
+                id: newId('fb'),
+                at: new Date().toISOString(),
+                by: state.currentUserId,
+                status: 'new',
+                response: '',
+                linkedAgentId: null,
+                ...input,
+                comment: input.comment.trim(),
+                suggestion: input.suggestion.trim(),
+              },
+              ...state.feedback,
+            ],
+          })),
+
+        respondToFeedback: (id, status, response, linkedAgentId) =>
+          set((state) => ({
+            feedback: state.feedback.map((f) => (f.id === id ? { ...f, status, response: response.trim(), linkedAgentId } : f)),
+          })),
+
+        installAgent: (input) => {
+          const id = `${input.stage}.${slugify(input.name)}-${newId('a').slice(-4)}`
+          const state = get()
+          const order = Math.max(0, ...state.registry.filter((a) => a.stage === input.stage).map((a) => a.order)) + 1
+          const agent: RegistryAgent = {
+            id,
+            name: input.name,
+            stage: input.stage,
+            role: 'step',
+            env: 'dev',
+            origin: input.origin,
+            does: input.does,
+            sourcePath: 'src/data/agentRegistry.ts',
+            version: 1,
+            order,
+            tokensIn: input.tokensIn,
+            tokensOut: input.tokensOut,
+            connectors: input.connectors,
+            ...(input.catalogKey ? { catalogKey: input.catalogKey } : {}),
+          }
+          set({
+            registry: [...state.registry, agent],
+            agentChanges: [
+              { id: newId('chg'), at: new Date().toISOString(), by: state.currentUserId, stage: input.stage, agentId: id, text: `${input.name} added to ${stageDef(input.stage).label} in dev.`, feedbackIds: [] },
+              ...state.agentChanges,
+            ],
+          })
+          return id
+        },
+
+        moveAgent: (id, direction) => {
+          const state = get()
+          const agent = state.registry.find((a) => a.id === id)
+          if (!agent || agent.role === 'lead') return
+          const env = direction === 'promote' ? NEXT_ENV[agent.env] : PREV_ENV[agent.env]
+          if (!env) return
+          const now = new Date().toISOString()
+          const toProd = env === 'prod'
+          const linked = toProd ? state.feedback.filter((f) => f.linkedAgentId === id && f.status !== 'shipped') : []
+          const replaced = toProd && agent.replaces ? state.registry.find((a) => a.id === agent.replaces) : undefined
+          const text = toProd
+            ? `${agent.name} is live in ${stageDef(agent.stage).label}${replaced ? `, replacing ${replaced.name}` : ''}.`
+            : `${agent.name} moved to ${env}.`
+          set({
+            registry: state.registry.map((a) =>
+              a.id === id ? { ...a, env } : replaced && a.id === replaced.id ? { ...a, retired: true } : a,
+            ),
+            feedback: state.feedback.map((f) =>
+              linked.includes(f) ? { ...f, status: 'shipped', response: f.response || `${agent.name} is now live.` } : f,
+            ),
+            agentChanges: [
+              { id: newId('chg'), at: now, by: state.currentUserId, stage: agent.stage, agentId: id, text, feedbackIds: linked.map((f) => f.id) },
+              ...state.agentChanges,
+            ],
+          })
+        },
+
+        retireAgent: (id) => {
+          const state = get()
+          const agent = state.registry.find((a) => a.id === id)
+          if (!agent || agent.role === 'lead') return
+          set({
+            registry: state.registry.map((a) => (a.id === id ? { ...a, retired: true } : a)),
+            agentChanges: [
+              { id: newId('chg'), at: new Date().toISOString(), by: state.currentUserId, stage: agent.stage, agentId: id, text: `${agent.name} retired.`, feedbackIds: [] },
+              ...state.agentChanges,
+            ],
+          })
+        },
+
+        toggleStar: (key) =>
+          set((state) => ({ starred: state.starred.includes(key) ? state.starred.filter((k) => k !== key) : [...state.starred, key] })),
+
         setCompanyRound: (companyId, round) => update(companyId, (c) => void (c.round = round)),
         updateFund: (patch) => set((state) => ({ fund: { ...state.fund, ...patch } })),
         setCurrentUser: (userId) => set({ currentUserId: userId }),
@@ -380,8 +522,8 @@ export const useCairn = create<CairnState>()(
     {
       name: 'cairn-demo',
       storage: createJSONStorage(() => localStorage),
-      version: 2,
-      // Older saved demos predate agents and the example inbox; start them fresh.
+      version: 3,
+      // Older saved demos predate the agent network; start them fresh.
       migrate: () => ({ ...seedState(), currentUserId: DEFAULT_USER_ID, liveAgents: false }) as unknown as CairnState,
     },
   ),

@@ -8,8 +8,11 @@ import { mockAgent } from './mock'
 
 const MOCK_DELAY_MS = 1400
 
-/** Runs the stage agent. Always resolves: a failed live run falls back to the mock and says so. */
-export async function runAgent(input: AgentInput, live: boolean, startedBy: string): Promise<AgentRun> {
+/**
+ * Runs the stage agent. Always resolves: a failed live run falls back to the mock and says so.
+ * `steps` are the prod step agents for the stage, recorded on the run for the dev view.
+ */
+export async function runAgent(input: AgentInput, live: boolean, startedBy: string, steps: string[] = []): Promise<AgentRun> {
   const delay = new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
   let source: AgentRun['source'] = 'mock'
   let note: string | null = live && !hasLiveKey() ? 'Live agents are on but no API key is set, so the mock ran.' : null
@@ -57,6 +60,7 @@ export async function runAgent(input: AgentInput, live: boolean, startedBy: stri
     findings: output.findings,
     drafts,
     nextSteps: output.nextSteps,
+    steps,
     ...(output.proposedCheckUsd ? { proposedCheckUsd: output.proposedCheckUsd } : {}),
     status: 'proposed',
   }

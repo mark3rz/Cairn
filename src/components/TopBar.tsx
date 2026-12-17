@@ -7,6 +7,7 @@ const NAV = [
   { to: '/fund', label: 'Fund', end: false },
   { to: '/markets', label: 'Markets', end: false },
   { to: '/inbox', label: 'Inbox', end: false },
+  { to: '/dev', label: 'Dev', end: false },
 ]
 
 export default function TopBar() {

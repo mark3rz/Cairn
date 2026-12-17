@@ -36,6 +36,7 @@ It is a class prototype for Topics in Advanced Management (Yale SOM), built in o
 - Phase 2: one agent per stage (section 5a), a company chat for context and agent instructions, an example inbox of several pitch emails each with a fake deck you can open, and example data rooms with planted mismatches.
 - Phase 2: suggested follow-on reserves per deal and in total, from editable reserve ratios by entry round. Fund size (up to $10B), check range, and each deal's round (Seed to Pre-IPO) are editable.
 - Phase 2: a Markets page that tracks 18 emerging markets (topics, each tied to a fund vertical or "outside our verticals") by daily Hacker News stories and comments, flags spikes and rising trends, and calls out flagged markets that no deal on the board covers. Headlines come from Firecrawl news search. The data is a bundled snapshot that a scheduled GitHub Action rebuilds daily (`npm run markets:refresh` by hand).
+- Phase 3: a Dev view (`/dev`) of every agent behind the seven stage agents. Each stage agent is a lead that runs a pipeline of step agents (Diligence runs six). Agents live in prod, test or dev; the map shows them by stage and env, with runs, kept rate, thumbs up rate, tokens, cost per run, connectors and a health flag. An à la carte catalog of agents, ranked by stars across funds, can be dragged onto a stage (it lands in dev) and promoted to test, then prod. Investors rate a run on the board (thumbs, comment, idea for a new agent); the dev team replies, links feedback to an agent, and the reply and status show back on the board. GitHub is linked through source links and pre-filled issues a person submits.
 
 **Out of scope (do not build)**
 - Real email, calendar, CRM, or data room connections. (Data rooms are fictional files bundled with the app.)
@@ -91,6 +92,8 @@ Every agent: reads only this company's email, deck, data room, accepted document
 | Term sheet | Terms agent | Proposed terms | Term sheet draft; checks it against proposed terms. Signed copy is uploaded by a person |
 | Close | Closing agent | Term sheet, check size | Closing checklist; checks wire amount against the check. Legal docs and wire confirmation are uploaded by a person |
 
+Phase 3: behind each stage agent is a pipeline of step agents, defined in `src/data/agentRegistry.ts`. A run records which prod steps it used. Investors only ever see the one stage agent; the Dev view shows the steps, their env (prod, test, dev), usage, cost and feedback. Only prod steps run for investors.
+
 ## 6. Data model
 
 Source of truth for types is `src/data/types.ts`. Summary:
@@ -101,6 +104,7 @@ Source of truth for types is `src/data/types.ts`. Summary:
 - **NextStep**: id, text, ownerId, due, done.
 - **Verticals**: Fintech, Health, Climate, AI Infra, Consumer, Industrial.
 - Phase 2 additions: **Company** gains deck, dataRoom, chat, agentInstructions. **StageRecord** gains agentRuns. **DocumentItem** gains optional content and source (upload, intake, agent, data room) so drafted documents can be read in the app. **InboundEmail** is now a list, each with an optional deck and a status (new, created, archived). **Company** gains round (Seed, Series A, Series B, Series C, Growth, Pre-IPO). A store-level **FundConfig** holds name, size, vintage, check range and reserve ratios.
+- Phase 3 additions: **AgentRun** gains steps. Store-level **RegistryAgent** (id, name, stage, role lead or step, env prod/test/dev, origin cairn/internal/catalog, version, tokens in and out, connectors, replaces, retired), **AgentFeedback** (run, company, rating, comment, idea, status new/in_dev/shipped/declined, dev reply, linked agent), **AgentChange** (prod change log), demo **agentHistory** (30 days of runs per agent) and starred catalog keys. Store version 3; older saved data resets to the seed.
 
 Changing this model requires a decision log entry.
 
@@ -113,6 +117,8 @@ Changing this model requires a decision log entry.
 - **Markets** (`/markets`): "Markets we may be missing" (flagged, no matching deal) and "Moving in markets we cover" (flagged, with a matching deal); a detail chart of daily mentions with the 7-day average and spike days marked, the deals that match, and the vertical's headlines; a grid of all topics as sparklines. A banner and shading mark simulated history.
 - **Signals**: a spike is a day in the last 7 that is at least twice its trailing 28-day mean and three deviations above it (and at least 5 mentions). Rising is the last 28 days at 1.3x or more of the 28 before. A topic is covered when an active or portfolio deal's name or one-liner contains one of its keywords. Topics live in `src/data/market-topics.json`.
 - Phase 2 additions: the board gains a Reserve column and a total; the company page gains the stage agent panel, a company chat, the deck and data room, round, and suggested reserve; documents with content open in a viewer; the inbox lists five emails; the fund view gains a reserves tile and Fund settings.
+- **Dev** (`/dev`): tiles (investor runs, output kept, prod cost, poor returns, new feedback); an agent network map with seven stage columns, lead then steps, env filter and a drop zone per stage; a reliability and load table, worst first; the à la carte catalog; the investor feedback inbox with Respond and GitHub issue links; the prod change log. Clicking an agent opens a drawer with stats, a daily runs chart, its feedback, GitHub source, and Promote, Back, Retire. `?agent=` opens one directly (the board links there).
+- **Board side of the feedback loop**: the stage agent panel shows how many steps run and the cost per run, asks for feedback on the latest decided run, lists "What changed" (prod changes for that stage) and "Your feedback" with its status and the dev reply.
 - **Settings menu**: reset demo data, toggle live agents (intake, stage agents, chat replies), switch current user.
 
 ## 8. Design system (canonical)
@@ -214,6 +220,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: changing the fund size to $10B updates the header; reserves follow the ratios.
 - [x] **Phase 2: Markets.** Emerging-market topics, daily counts, spike and rising flags, "not on our board" call-out, headlines, snapshot, refresh script, daily GitHub Action.
   Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
+- [x] **Phase 3: Dev view.** Agent registry with step pipelines and envs, usage and cost, catalog with stars and drag and drop, promote and retire, feedback from the board, replies back to the board, GitHub links.
+  Check: dragging a catalog agent onto Diligence installs it in dev; promoting Cap table checker to prod logs a change and shows on Tessel Health's panel; feedback given on Tessel Health shows in the Dev inbox. Checked in a browser with no console errors; build and lint pass.
 
 ## 12. Demo path
 
@@ -223,7 +231,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 4. Brightwell Energy at IC review: click a past stage to show the paper trail.
 5. Fund view: deployed vs fund size, funnel, pass reasons.
 6. Phase 2: on Parcelwise, run the stage agent, open a draft, accept it, add a chat note, then approve. Open the data room. Show the Reserve column and Markets.
-7. Close with the rule: nothing advances without a human click.
+7. Dev view: show the diligence pipeline, the poor-returns Market notes writer and its v2 in dev, drag a catalog agent in, promote Cap table checker, then show the change on Tessel Health and leave feedback there.
+8. Close with the rule: nothing advances without a human click.
 
 ## 13. Decision log
 
@@ -258,6 +267,11 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | The first snapshot covers Fintech, Health and Climate counts and Climate headlines only; the other verticals say "not pulled yet" | Firecrawl credits ran low while pulling it; the refresh script fills the rest |
 | 2026-12-17 | Accepting an agent run files its drafts, appends its summary and next steps, and sets the check from the memo agent if none is set. It never approves a stage | Keeps approvals human |
 | 2026-12-17 | Passed and portfolio deals stop their day counters at the pass or close date (read from the activity log), and sort last on "longest in stage" | A closed deal has no live stage clock; no data model change needed |
+| 2026-12-17 | Phase 3 Dev view: each stage agent is a lead over step agents in prod, test or dev; catalog agents land in dev and need two clicks to reach prod; promoting a replacement retires the old one and marks its linked feedback shipped | Mark wants many diligence agents, a dev picture of prod/test/dev, and a feedback loop with the board. New types and store version 3 are his request |
+| 2026-12-17 | "Connected to GitHub" means source links to the repo and pre-filled GitHub issues that a person opens and submits. No GitHub token in the browser and nothing is posted automatically | Keeps the no-send rule and keeps secrets out of the browser |
+| 2026-12-17 | Feedback issues leave out the company name | Deal names stay out of a shared tracker (keep deals separate) |
+| 2026-12-17 | Usage before today, catalog stars and fund counts, and publishers are demo numbers; runs made in the app add to them. Cost per run = tokens at Claude Opus 5.5 list price ($4 in, $20 out per million) | There is no real usage yet; the numbers show the shape of the view |
+| 2026-12-17 | Health: Poor returns under 50% kept or thumbs up, Watch under 70%, otherwise Reliable; agents with too few runs show New | Simple and explainable in a demo |
 
 ## 14. Open questions
 
@@ -266,6 +280,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 - ~~Do we want the live intake toggle at all?~~ Decided: keep it (see decision log).
 
 ## 15. Change log
+
+- 2026-12-17: Phase 3 Dev view built: agent registry with step pipelines, prod/test/dev, usage, tokens, cost and connectors, à la carte catalog with stars and drag and drop, promote and retire, investor feedback on the board with replies back, GitHub links. Checked in a browser; build and lint pass.
 
 - 2026-12-17: Markets reworked into a daily emerging-market tracker with spike and trend flags, simulated history until the first real run, and a daily GitHub Action.
 
