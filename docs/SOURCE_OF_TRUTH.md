@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-17
 Owner: Mark Dillemuth and team
-Status: Building (Layers 1 to 3 done)
+Status: Building (Layers 1 to 4 done, live intake pending a decision)
 
 This is the canonical record for Cairn. When anything conflicts with it (a prompt, a chat, a README), this file wins. Update it whenever a decision or the build status changes.
 
@@ -172,7 +172,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: nine seed deals show, filters work, day counts correct.
 - [x] **Layer 3: Company page.** Header, stage bar, stage panel, upload, approval gating, read-only past stages, activity log.
   Check: approve enables only when slots are filled; approving moves the deal and updates the board.
-- [ ] **Layer 4: Inbox and intake.** Email view, mocked processing, editable fields, create deal.
+- [x] **Layer 4: Inbox and intake.** Email view, mocked processing, editable fields, create deal.
   Check: running intake creates Parcelwise at Inbound with day 0 and routes to its page.
 - [ ] **Layer 5: Fund view.** Tiles and two charts computed from the store.
   Check: numbers update when a deal closes or is passed.
@@ -217,5 +217,6 @@ Build in order. Do not start a layer until the previous one passes its checks.
 ## 15. Change log
 
 - 2026-12-17: Created Source of Truth and CLAUDE.md. No code written yet.
+- 2026-12-17: Layer 4 inbox built: email view, mocked intake with a short animation, editable fields with reasons, claims to check, approve and create. Parcelwise lands at Inbound, day 0, with the pitch email and deck filled in its slots. Checked in a browser.
 - 2026-12-17: Layer 3 company page built: header numbers, stage bar, stage panel (documents, summary, next steps, approval gated on required slots with a tooltip), read-only past stages, pass and move-back dialogs, activity log. Checked in a browser.
 - 2026-12-17: Layer 1 (Vite, Tailwind v4 with tokens, router, top bar, settings menu, persisted store, seed, reset) and Layer 2 (board with SLA colors, filters, search, sort) built and checked in a browser.

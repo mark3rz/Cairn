@@ -203,7 +203,7 @@ export const useCairn = create<CairnState>()(
             documents: [
               {
                 id: newId('doc'),
-                name: `${email.subject}.eml`,
+                name: `${fields.name.replace(/[^A-Za-z0-9]/g, '') || 'Company'}_pitch_email.eml`,
                 type: 'EML',
                 requiredSlot: 'pitch_email',
                 uploadedBy: SYSTEM_ID,

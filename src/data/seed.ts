@@ -54,10 +54,12 @@ export function makeInboundEmail(now: Date): InboundEmail {
     body: [
       'Hi Alder Peak team,',
       'Leo Marsh suggested I reach out. I am the founder of Parcelwise. We build AI routing for last-mile delivery fleets: our planner re-sequences stops through the day using live traffic, driver location, and each customer\'s delivery window.',
-      'Where we are today:',
-      '- 9 fleet customers live, from 12 to 140 vans each',
-      '- $410K ARR, growing about 15 percent month over month',
-      '- 23 percent fewer failed first-attempt deliveries across our customers',
+      [
+        'Where we are today:',
+        '- 9 fleet customers live, from 12 to 140 vans each',
+        '- $410K ARR, growing about 15 percent month over month',
+        '- 23 percent fewer failed first-attempt deliveries across our customers',
+      ].join('\n'),
       'We are raising a $3M seed at a $14M post-money valuation to grow the sales team and expand into grocery delivery.',
       'The deck is attached. Happy to walk you through it whenever suits.',
       'Best,\nAisha Karim\nFounder and CEO, Parcelwise',

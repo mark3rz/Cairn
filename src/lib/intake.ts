@@ -67,3 +67,11 @@ export function mockIntake(email: InboundEmail): IntakeResult {
 export function isVertical(value: string): value is Vertical {
   return (VERTICALS as string[]).includes(value)
 }
+
+const MOCK_DELAY_MS = 1600
+
+/** Runs intake for one email. Always resolves; the mock is the fallback. */
+export async function runIntake(email: InboundEmail): Promise<IntakeResult> {
+  await new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
+  return mockIntake(email)
+}
