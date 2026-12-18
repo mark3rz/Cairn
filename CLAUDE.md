@@ -17,7 +17,7 @@ After any meaningful change, update `docs/SOURCE_OF_TRUTH.md` in the same sessio
 ## Stack and commands
 
 - Vite, React, TypeScript (strict), Tailwind, React Router, Zustand with `localStorage` persistence, Recharts, lucide-react.
-- No backend, no auth, no real email. All data is seeded in `src/data/seed.ts`.
+- No hosted backend, no auth, no real email. A small local server inside `npm run dev` only relays live agent calls to Claude. All data is seeded in `src/data/seed.ts`.
 
 ```
 npm install        # first time
@@ -34,7 +34,7 @@ If a command above does not exist yet, add it to `package.json` as part of Layer
 2. **Human approval on every stage change.** Nothing advances, passes, or closes on its own. Any automation only proposes; the user clicks approve.
 3. **Fake data only.** Never use real people, real companies, real emails, or real deal documents. All names in seed data are fictional. Use `.example` email domains.
 4. **Keep deals separate.** Any text generated or displayed for one company must never reference another company. If you add drafting or summarizing, scope inputs to a single company.
-5. **No secrets in the repo.** The optional live intake reads `VITE_ANTHROPIC_API_KEY` from `.env.local` only. Never commit it, never hardcode it. The app must work fully without it.
+5. **No secrets in the repo.** Live agents read `ANTHROPIC_API_KEY` (or `CAIRN_ENGINE=claude-code`) from `.env.local`, in the local Node server only (`server/claudeProxy.ts`). Never expose a key to the web page, never commit it, never hardcode it. The app must work fully without it.
 6. **Do not expand scope.** If it is listed under Out of Scope in the Source of Truth, do not build it. Suggest it as a next step instead.
 
 ## Design rules (short version, full tokens in the Source of Truth)

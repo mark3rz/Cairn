@@ -1,0 +1,40 @@
+# Refreshes the Markets snapshot once a day and commits it if anything changed.
+# Optional repository secret FIRECRAWL_API_KEY adds headlines; without it only the Hacker News counts refresh.
+name: Markets daily refresh
+
+on:
+  schedule:
+    - cron: '0 11 * * *' # 11:00 UTC, 6 AM New York
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: markets-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refresh snapshot
+        run: node scripts/markets-refresh.mjs
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+      - name: Commit if changed
+        run: |
+          if git diff --quiet src/data/markets.json; then
+            echo "No change"
+            exit 0
+          fi
+          git config user.name "cairn-markets-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/markets.json
+          git commit -m "Markets: daily refresh $(date -u +%F)"
+          git push

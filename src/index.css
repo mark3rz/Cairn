@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: var(--bg);
+  --color-subtle: var(--bg-subtle);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-ink-500: var(--ink-500);
+  --color-ink-400: var(--ink-400);
+  --color-orange: var(--orange);
+  --color-orange-600: var(--orange-600);
+  --color-orange-100: var(--orange-100);
+  --color-amber: var(--amber);
+  --color-red: var(--red);
+  --color-green: var(--green);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-card: var(--radius);
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-pop);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-700);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea {
+    color: var(--ink-900);
+  }
+  ::placeholder {
+    color: var(--ink-400);
+  }
+}
+
+@layer components {
+  .title {
+    color: var(--ink-900);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .section-heading {
+    color: var(--ink-900);
+    font-weight: 700;
+  }
+  .eyebrow {
+    color: var(--ink-500);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  /* Link hierarchy by ink shade, orange underline on hover. Never blue. */
+  .link-primary,
+  .link-secondary,
+  .link-tertiary {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 120ms;
+  }
+  .link-primary { color: var(--ink-900); font-weight: 700; }
+  .link-secondary { color: var(--ink-700); font-weight: 600; }
+  .link-tertiary { color: var(--ink-500); font-weight: 500; }
+  .link-primary:hover,
+  .link-secondary:hover,
+  .link-tertiary:hover,
+  .group:hover .group-hover-link {
+    text-decoration-color: var(--orange);
+  }
+  .field {
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    padding: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+  }
+  .field:focus {
+    outline: 2px solid var(--orange);
+    outline-offset: -1px;
+    border-color: transparent;
+  }
+}
