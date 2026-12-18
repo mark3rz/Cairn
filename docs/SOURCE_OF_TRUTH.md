@@ -124,6 +124,7 @@ Changing this model requires a decision log entry.
 - **Dev** (`/dev`): tiles (investor runs, output kept, prod cost, poor returns, new feedback); an agent network map with seven stage columns, lead then steps, env filter and a drop zone per stage; a reliability and load table, worst first; the à la carte catalog; the investor feedback inbox with Respond and GitHub issue links; the prod change log. Clicking an agent opens a drawer with stats, a daily runs chart, its feedback, GitHub source, and Promote, Back, Retire. `?agent=` opens one directly (the board links there).
 - **Board side of the feedback loop**: the stage agent panel shows how many steps run and the cost per run, asks for feedback on the latest decided run, lists "What changed" (prod changes for that stage) and "Your feedback" with its status and the dev reply.
 - Phase 4: Inbox gains **Add email** (upload .eml or .txt, or paste) and a demo banner (production would connect read-only to Outlook or Gmail); intake shows a red flag when lines aimed at an AI were removed. Run cards list each step agent with tokens. The dev view gains a demo-history checkbox, measured-versus-estimated tokens, "Try it on a deal" for any step agent, the **Intake test bench**, **Claude calls**, and a GitHub (demo) note; the catalog and GitHub links are labelled demo.
+- **How to use** (`/how-to`): the recorded demo video (`public/how-to/cairn-demo.mp4`, about 3:20), what it covers, and steps to try it yourself.
 - **Settings menu**: reset demo data, toggle live agents (intake, stage agents, chat replies), switch current user.
 
 ## 8. Design system (canonical)
@@ -292,6 +293,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 - ~~Do we want the live intake toggle at all?~~ Decided: keep it (see decision log).
 
 ## 15. Change log
+
+- 2026-12-18: How to use tab added to the top bar, playing the demo video (Mark's request).
 
 - 2026-12-17: Phase 4 hand-off: real step agents, local Claude server with API key or Claude Code engine, call log, email upload, injection filter, intake test bench, demo labels, README and docs/ASSIGNMENT_AUDIT.md. Browser-checked in mock mode and live against a stand-in API.
 
