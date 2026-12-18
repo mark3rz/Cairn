@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import AgentLibrary from '../components/why/AgentLibrary'
+import PerformanceStudy from '../components/why/PerformanceStudy'
 import { STAGES } from '../data/stages'
 import { POSITIONING } from '../data/whyCairn'
 import { formatUsd } from '../lib/format'
@@ -78,6 +79,8 @@ export default function WhyPage() {
           ))}
         </div>
       </section>
+
+      <PerformanceStudy />
 
       <AgentLibrary />
     </div>
