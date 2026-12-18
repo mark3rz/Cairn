@@ -77,7 +77,7 @@ function FeedbackRow({ f, registry }: { f: AgentFeedback; registry: RegistryAgen
       </div>
       {editing && (
         <div className="mt-2 grid gap-2 rounded-card border border-line p-3 sm:grid-cols-[1fr_160px_200px]">
-          <input className="field" placeholder="Reply the investor will see on the board" value={reply} onChange={(e) => setReply(e.target.value)} />
+          <input className="field" placeholder="Reply the investor will see in Investors" value={reply} onChange={(e) => setReply(e.target.value)} />
           <select className="field" value={status} onChange={(e) => setStatus(e.target.value as FeedbackStatus)} aria-label="Status">
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -113,7 +113,7 @@ function FeedbackRow({ f, registry }: { f: AgentFeedback; registry: RegistryAgen
   )
 }
 
-/** Every rating, comment and agent idea from the board. Replies and statuses show back on the board. */
+/** Every rating, comment and agent idea from the Investors view. Replies and statuses show back there. */
 export default function FeedbackInbox() {
   const feedback = useCairn((s) => s.feedback)
   const registry = useCairn((s) => s.registry)
@@ -126,7 +126,7 @@ export default function FeedbackInbox() {
         <div>
           <h2 className="section-heading">Investor feedback</h2>
           <p className="text-xs text-ink-500">
-            From the stage panels on the board. Your reply and status show back to the investor there. Link a step agent and it ships when that agent reaches prod.
+            From the stage panels in Investors. Your reply and status show back to the investor there. Link a step agent and it ships when that agent reaches prod.
           </p>
         </div>
         <select className="field h-8 w-auto py-0 text-xs" value={filter} onChange={(e) => setFilter(e.target.value as FeedbackStatus | 'all')} aria-label="Filter">

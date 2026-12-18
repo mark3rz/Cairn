@@ -12,7 +12,7 @@ After any meaningful change, update `docs/SOURCE_OF_TRUTH.md` in the same sessio
 
 - A pitch email arrives, Cairn classifies it, creates a company, and starts a seven-stage process.
 - Every stage has required documents, a summary, next steps, and an approve button. A human approves every move.
-- Views: Board (one row per company), Company page (stage bar and panel), Fund view (deployed capital and funnel), Inbox (mocked intake).
+- Views, in tab order: Inbox (intake), Investors (one row per company, the old Board; route `/`, code still named Board), Company page (stage bar and panel), Fund view (deployed capital and funnel).
 
 ## Stack and commands
 
@@ -73,6 +73,6 @@ src/store/useCairn.ts     Zustand store
 src/lib/time.ts           date helpers and SLA status
 src/lib/intake.ts         mocked email classifier and extractor
 src/styles/tokens.css     design tokens
-src/pages/                Board, Company, Fund, Inbox
+src/pages/                Board (Investors tab), Company, Fund, Inbox
 src/components/           shared UI
 ```

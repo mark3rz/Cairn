@@ -3,9 +3,9 @@ import { usePageTitle } from '../lib/usePageTitle'
 
 const CHAPTERS = [
   { at: 'Start', text: 'From pitch email to investment thesis: process the email, run each stage agent, accept its drafts, then approve the stage.' },
-  { at: 'Markets', text: 'Markets the fund may be missing: spikes and rising trends with no deal on the board.' },
+  { at: 'Markets', text: 'Markets the fund may be missing: spikes and rising trends with no deal in Investors.' },
   { at: 'Fund', text: 'Capital deployed against fund size, capital in play, suggested reserves, the funnel and pass reasons.' },
-  { at: 'Investor', text: 'The board, a company chat note that steers the memo agent, and rating a run.' },
+  { at: 'Investor', text: 'The Investors view, a company chat note that steers the memo agent, and rating a run.' },
   { at: 'Dev', text: 'The agent network, reliability and load, the feedback inbox, and adding an agent from the catalog.' },
 ]
 

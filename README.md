@@ -36,7 +36,7 @@ The **How to use** tab in the app plays a three-minute video of this path.
 1. **Inbox**: click **Add email** and upload `examples/emails/01_kelpworks_pitch.eml`, or pick the Parcelwise email. Click **Process with Cairn**, check the fields, then **Approve and create deal**.
 2. **Company page**: click **Run agent**, open the step list to see each step agent, accept, then approve to move on. Parcelwise has a full data room, so its Diligence agent finds three claims that do not match.
 3. **Defense**: upload `examples/emails/02_hidden_instruction.eml`. Cairn removes the line aimed at the AI before any agent reads it and shows a red flag. More tricks to try are in `examples/emails/injection-tests/`.
-4. **Why Cairn?**: the value of Cairn, then the agent library: every step agent, the checks it is held to, and its results. **Run live with Claude** reruns them on the real model.
+4. **Why Cairn?**: the value of Cairn, then an example performance study (a Cairn agent vs plain Claude vs an analyst on market sizing, results marked illustrative), the agent library and the rule checks every agent passes.
 5. **Dev view**: the agent network, real runs and tokens, the feedback inbox, **Intake test bench** (runs the answer key in `src/evals/intake-cases.json`, downloads a CSV), and **Claude calls**.
 
 ## Test bench
@@ -53,7 +53,7 @@ Zip the folder without `node_modules`, `dist`, `logs` and `.env.local`: `git arc
 
 ## Markets
 
-The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal on the board covers.
+The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal in Investors covers.
 
 The snapshot in the repo has simulated history, marked on the page. A GitHub Action (`.github/workflows/markets-daily.yml`) refreshes it every day at 11:00 UTC once this branch is on `main`; its first run backfills real counts. Add a `FIRECRAWL_API_KEY` repository secret for headlines. To refresh by hand, put the key in `.env.local` and run:
 

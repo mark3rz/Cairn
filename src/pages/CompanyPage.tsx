@@ -39,7 +39,7 @@ function CompanyPage({ id }: { id: string }) {
         <h1 className="title text-2xl">Company not found</h1>
         <p className="mt-2 text-sm text-ink-500">It may have been removed by a demo reset.</p>
         <Link to="/" className="link-primary mt-4 inline-block text-sm">
-          Back to the board
+          Back to Investors
         </Link>
       </div>
     )
@@ -53,7 +53,7 @@ function CompanyPage({ id }: { id: string }) {
   return (
     <div className="space-y-8">
       <Link to="/" className="link-tertiary inline-flex items-center gap-1 text-sm">
-        <ArrowLeft size={14} /> Board
+        <ArrowLeft size={14} /> Investors
       </Link>
 
       <CompanyHeader

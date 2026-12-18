@@ -32,7 +32,7 @@ export default function TopicSparkCard({ signal, selected, onSelect }: Props) {
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
         <SignalBadge signal={signal} />
-        <span className="text-[11px] text-ink-500">{signal.covered.length ? `${signal.covered.length} on board` : 'Not on board'}</span>
+        <span className="text-[11px] text-ink-500">{signal.covered.length ? `${signal.covered.length} in Investors` : 'Not in Investors'}</span>
       </div>
     </button>
   )

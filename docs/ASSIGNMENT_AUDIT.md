@@ -45,7 +45,7 @@ Made-up companies, founders, emails, decks and data rooms (`.example` domains). 
 - Live runs were tested here end to end against a stand-in API (same request and response format). A real key or Claude Code login was not available in the build environment, so the first real live run should happen on a teammate's laptop before recording.
 - The Claude Code engine passes flags to `claude -p` (no tools, no saved session). If your Claude Code version rejects one, the run falls back to the mock and the run card says why.
 - In mock mode the Claim checker reads the answer key bundled with each example company. Only live mode checks claims for real. The run card says this.
-- Seeded board deals (Tessel Health, Brightwell and others) have documents as names only, no data room content. Use the five inbox emails or your own uploads for diligence.
+- Seeded deals in Investors (Tessel Health, Brightwell and others) have documents as names only, no data room content. Use the five inbox emails or your own uploads for diligence.
 - Demo, and labelled so: 30 days of usage history (a checkbox hides it), the à la carte catalog, its stars and funds, GitHub links (they point to Cairn's repository; a fund would connect its own), and the simulated Markets history.
 - One browser, one user at a time; data lives in the browser. No real email connection: the inbox takes uploads, and would connect read-only to Outlook or Gmail in production.
 

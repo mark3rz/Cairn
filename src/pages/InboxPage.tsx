@@ -39,7 +39,7 @@ function IntakePanel({ email }: { email: InboundEmail }) {
               Open {created.name}
             </Link>
           ) : (
-            <p className="text-ink-500">The deal it created is no longer on the board.</p>
+            <p className="text-ink-500">The deal it created is no longer in Investors.</p>
           )}
         </div>
       ) : email.status === 'archived' ? (
