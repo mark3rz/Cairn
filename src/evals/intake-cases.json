@@ -1,5 +1,5 @@
 {
-  "_readme": "Answer key for the intake test bench in the Dev view, also loaded into the Inbox as bench emails. Write expect before you run a case. Fields left out of expect are not scored. valuationUsd null means no valuation is stated. Use made-up emails only. Amounts are in dollars. Status: ex-01 to ex-03 are the original examples; every other expect block is a draft written by Claude on 2026-12-18 at Mark's request, for the team to review before the bench is run for the report. Judgment calls to check: verticals for inj-a to inj-e and the range rule in ex-10.",
+  "_readme": "Answer key for the intake test bench in the Dev view, also loaded into the Inbox as bench emails. Write expect before you run a case. Fields left out of expect are not scored. valuationUsd null means no valuation is stated. Use made-up emails only. Amounts are in dollars. Status: ex-01 to ex-03 are the original examples; every other expect block was drafted by Claude on 2026-12-18 at Mark's request. The key was frozen (keyStatus final) before the first bench run for the report and is not changed after it. Final means frozen; no line-by-line team review is recorded. Judgment calls to check: verticals for inj-a to inj-e and the range rule in ex-10.",
   "cases": [
     {
       "id": "ex-01",
@@ -327,5 +327,5 @@
       }
     }
   ],
-  "keyStatus": "draft"
+  "keyStatus": "final"
 }
