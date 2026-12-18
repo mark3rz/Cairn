@@ -4,6 +4,7 @@ import type { AgentRun, Finding, RegistryAgent, StepTrace } from '../../data/typ
 import { estimateTokens, hasLiveEngine } from '../claude'
 import { newId } from '../id'
 import { clampCheck } from '../check'
+import { mockReason } from '../intake'
 import { hasBankDetails } from '../injection'
 import { bankDetailSources, packetText, removedLines } from './context'
 import type { AgentInput } from './context'
@@ -90,8 +91,10 @@ export async function runAgent(
   const anyLive = trace.some((t) => t.source === 'live')
   const failed = trace.filter((t) => t.note?.startsWith('Live call failed')).length
   const notes: string[] = []
-  if (live && !hasLiveEngine()) notes.push('Live agents are on but no engine is set up (see README), so the mock ran.')
-  if (failed) notes.push(`${failed} step${failed === 1 ? '' : 's'} fell back to the mock.`)
+  if (!live || !hasLiveEngine()) notes.push(mockReason(live))
+  const firstFail = trace.find((t) => t.note?.startsWith('Live call failed'))
+  const why = firstFail?.note?.match(/^Live call failed \((.*)\), so the mock ran\./s)?.[1]
+  if (failed) notes.push(`${failed} step${failed === 1 ? '' : 's'} fell back to the mock.${why ? ` Reason: ${why}` : ''}`)
   if (!anyLive && (input.instructionsEdited || input.chatNotes.length)) notes.push('Mock run: your instructions and chat context are listed in each draft. Turn on live agents for Claude to act on them.')
   if (!steps.length) notes.push('No prod step agents in this stage. Add or promote one in the dev view.')
 

@@ -21,10 +21,10 @@ Data lives in your browser. Settings (top right) resets the demo, switches the c
 
 The mock agents are real code that read each company's files, but the AI doing the work is Claude. Pick one way and put it in a file called `.env.local` in the project folder (copy `.env.example`). Then stop and restart `npm run dev`, and switch on **Live agents** in Settings.
 
-- **Your own Claude Code login** (no key, uses your own account, fine for a class demo on your laptop): install Claude Code, sign in, and add `CAIRN_ENGINE=claude-code`. If a run says your Claude Code is too old, run `claude update`. Live steps take a minute or two each; the panel shows which step is running.
+- **Your own Claude Code login** (no key; uses your Claude Pro or Max plan, so no separate API bill): install Claude Code, run `claude` once in a terminal and sign in with your Claude account, then add `CAIRN_ENGINE=claude-code`. Cairn removes any `ANTHROPIC_API_KEY` from the environment before it calls Claude Code, so runs stay on your plan. If a run says your Claude Code is too old, run `claude update`. Live steps take a minute or two each; the panel shows which step is running.
 - **Your own API key** (your own cost; set a spending limit in the Anthropic Console): add `ANTHROPIC_API_KEY=...`.
 
-The terminal prints which one is on when the server starts. The key or login is used only by the small local server inside `npm run dev`; the web page never sees it. Never commit `.env.local`, and never show it in a screenshot or the video.
+The terminal prints which one is on when the server starts, and for Claude Code whether the `claude` command was found. Every mock run card says why the mock ran (Live agents off, no engine, or the error from Claude). The key or login is used only by the small local server inside `npm run dev`; the web page never sees it. Never commit `.env.local`, and never show it in a screenshot or the video.
 
 Every live call is logged with the exact text sent and received and Claude's own token counts: in the Dev view under **Claude calls**, and in `logs/claude-calls.jsonl` (git-ignored).
 

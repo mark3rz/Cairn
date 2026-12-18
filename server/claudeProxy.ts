@@ -77,6 +77,56 @@ function effortOf(r: ClaudeRequest): Effort {
   return EFFORTS.includes(r.effort as Effort) ? (r.effort as Effort) : 'medium'
 }
 
+/**
+ * The environment for `claude -p`, without API credentials, so Claude Code uses the person's own
+ * Claude subscription login (Pro or Max) and is never billed to an API key that happens to be set in the shell.
+ */
+function subscriptionEnv(clean = false): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  delete env.ANTHROPIC_API_KEY
+  delete env.ANTHROPIC_AUTH_TOKEN
+  delete env.ANTHROPIC_BASE_URL
+  // When `npm run dev` was started from inside Claude Code (or a shell that once ran it), the environment can
+  // carry that session's own token and markers. A clean run drops them so `claude` reads the login on disk or in the Keychain.
+  if (clean) {
+    for (const key of Object.keys(env)) {
+      if (key === 'CLAUDECODE' || key.startsWith('CLAUDE_CODE_') || key.startsWith('ANTHROPIC_')) delete env[key]
+    }
+  }
+  return env
+}
+
+/** Checks once at startup that `claude` can be found, and says so in the terminal. */
+function checkClaudeCode(): void {
+  const windows = process.platform === 'win32'
+  const child = spawn(windows ? 'claude.cmd' : 'claude', ['--version'], { shell: windows, windowsHide: true, env: subscriptionEnv() })
+  let out = ''
+  child.stdout.on('data', (d) => (out += d))
+  child.on('error', () =>
+    console.log('  Cairn: CAIRN_ENGINE=claude-code is set, but the `claude` command was not found. Install Claude Code, run `claude` once to sign in, then restart npm run dev.'),
+  )
+  child.on('close', (code) => {
+    if (code === 0) console.log(`  Cairn: found Claude Code ${out.trim()}. Live runs use your Claude subscription login.`)
+  })
+}
+
+/** The JSON result of `claude -p --output-format json`, even if a warning line was printed before it. */
+function parseCliJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    const line = raw.split('\n').reverse().find((l) => l.trim().startsWith('{'))
+    if (line) {
+      try {
+        return JSON.parse(line)
+      } catch {
+        /* fall through */
+      }
+    }
+    throw new Error(`Claude Code returned something Cairn could not read: ${raw.trim().slice(0, 300)}`)
+  }
+}
+
 /** Runs one prompt through `claude -p` on the user's own Claude Code login. No tools, no session saved. */
 async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeReply> {
   const effort = effortOf(r)
@@ -95,36 +145,61 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
   )
   const args = ['-p', '--output-format', 'json', '--model', MODEL, '--system-prompt-file', windows ? `"${systemFile}"` : systemFile, '--tools', windows ? '""' : '', '--strict-mcp-config', '--no-session-persistence', '--effort', effort]
   if (r.schema && !schemaInPrompt) args.push('--json-schema', JSON.stringify(r.schema))
-  const raw = await new Promise<string>((resolve, reject) => {
-    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true })
+  const runCli = (clean: boolean) => new Promise<string>((resolve, reject) => {
+    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true, env: subscriptionEnv(clean) })
     let out = ''
     let err = ''
-    const timer = setTimeout(() => child.kill(), 300_000)
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      child.kill()
+    }, 300_000)
     child.stdout.on('data', (d) => (out += d))
     child.stderr.on('data', (d) => (err += d))
     child.on('error', (e) => reject(new Error(`Could not start claude: ${e.message}. Is Claude Code installed and signed in?`)))
     child.on('close', () => {
       clearTimeout(timer)
-      if (out.trim()) resolve(out)
+      if (timedOut) reject(new Error('Claude Code took more than 5 minutes, so Cairn stopped it'))
+      else if (out.trim()) resolve(out)
       else if (/unknown option/i.test(err)) reject(new Error(`Your Claude Code is too old for Cairn (${err.trim()}). Run: claude update`))
       else reject(new Error(err.trim() || 'claude returned nothing'))
     })
     child.stdin.end(r.user)
-  }).finally(() => rm(cwd, { recursive: true, force: true }).catch(() => undefined))
-  const res = JSON.parse(raw) as {
+  })
+  type CliResult = {
     is_error?: boolean
+    subtype?: string
     result?: string
     structured_output?: unknown
     stop_reason?: string | null
     usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
   }
-  if (res.is_error) throw new Error(res.result || 'claude reported an error')
+  const authError = (r: CliResult) => Boolean(r.is_error && /401|authenticat|oauth|invalid api key/i.test(r.result ?? ''))
+  let res: CliResult
+  try {
+    res = parseCliJson(await runCli(false)) as CliResult
+    // A sign-in error can come from a stale token inherited from the shell. Try once more with a clean environment.
+    if (authError(res)) {
+      console.warn('[cairn] Claude Code sign-in error; retrying without inherited Claude Code session variables')
+      res = parseCliJson(await runCli(true)) as CliResult
+    }
+  } finally {
+    await rm(cwd, { recursive: true, force: true }).catch(() => undefined)
+  }
+  if (res.is_error) {
+    const msg = res.result || 'no message'
+    const signIn = /401|authenticat|oauth|log ?in|sign ?in|invalid api key/i.test(msg)
+      ? ' Claude Code could not sign in. Check that `claude -p "say hi"` works in the Terminal where you start npm run dev, and start npm run dev from a plain Terminal, not from inside Claude Code.'
+      : ''
+    throw new Error(`Claude Code reported an error${res.subtype ? ` (${res.subtype})` : ''}: ${msg}.${signIn}`)
+  }
   const u = res.usage ?? {}
   const reply: ClaudeReply = {
     engine: 'claude-code',
     text: res.structured_output !== undefined ? JSON.stringify(res.structured_output) : (res.result ?? ''),
     model: MODEL,
-    stopReason: res.stop_reason ?? 'end_turn',
+    // Claude Code returns structured output through its own tool, so its stop reason can read tool_use. Only a cut-off matters here.
+    stopReason: res.stop_reason === 'max_tokens' || res.stop_reason === 'refusal' ? res.stop_reason : 'end_turn',
     inputTokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
     outputTokens: u.output_tokens ?? 0,
     ms: Date.now() - started,
@@ -191,6 +266,7 @@ export function claudeProxy(env: Record<string, string | undefined>, root: strin
     name: 'cairn-claude-proxy',
     configureServer(server) {
       server.middlewares.use(handler)
+      if (engine === 'claude-code') checkClaudeCode()
       server.httpServer?.once('listening', () =>
         console.log(`  Cairn live agents: ${engine ? `on (${engine === 'api' ? 'API key' : 'Claude Code login'}), turn on in Settings` : 'off (mock agents). See README to turn on.'}`),
       )
