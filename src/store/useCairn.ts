@@ -31,6 +31,7 @@ import type { CallRecord } from '../lib/claude'
 import { formatUsd } from '../lib/format'
 import { newId, slugify } from '../lib/id'
 import { canApprove, isEditable } from '../lib/rules'
+import { makeBenchInbox } from '../lib/benchInbox'
 
 export interface IntakeFields {
   name: string
@@ -483,9 +484,17 @@ export const useCairn = create<CairnState>()(
     {
       name: 'cairn-demo',
       storage: createJSONStorage(() => localStorage),
-      version: 4,
-      // Older saved demos predate the agent network; start them fresh.
-      migrate: () => ({ ...seedState(), currentUserId: DEFAULT_USER_ID, liveAgents: false }) as unknown as CairnState,
+      version: 5,
+      migrate: (persisted, version) => {
+        // Version 4 demos keep their state and gain the test bench emails in the inbox.
+        if (version === 4) {
+          const state = persisted as CairnState
+          const have = new Set(state.inbox.map((e) => e.id))
+          return { ...state, inbox: [...state.inbox, ...makeBenchInbox(new Date()).filter((e) => !have.has(e.id))] }
+        }
+        // Older saved demos predate the agent network; start them fresh.
+        return { ...seedState(), currentUserId: DEFAULT_USER_ID, liveAgents: false } as unknown as CairnState
+      },
     },
   ),
 )

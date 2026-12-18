@@ -51,6 +51,9 @@ export interface CaseResult {
 
 export const CASES: EvalCase[] = (raw as { cases: EvalCase[] }).cases
 
+/** "draft" while the answer key waits for the team's review. */
+export const KEY_STATUS: string = (raw as { keyStatus?: string }).keyStatus ?? 'final'
+
 const near = (a: number | null | undefined, b: number | null | undefined) =>
   a == null || b == null ? a == b : Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01)
 

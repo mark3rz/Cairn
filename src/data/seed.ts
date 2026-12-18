@@ -1,4 +1,5 @@
 import { makeExampleInbox } from './examples'
+import { makeBenchInbox } from '../lib/benchInbox'
 import { STAGES } from './stages'
 import { daysAgo } from '../lib/time'
 import type {
@@ -580,6 +581,6 @@ export interface SeedData {
 export function makeSeed(now: Date = new Date()): SeedData {
   return {
     companies: PLANS.map((plan) => buildCompany(plan, now)),
-    inbox: makeExampleInbox(now),
+    inbox: [...makeExampleInbox(now), ...makeBenchInbox(now)],
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Download, Loader2, Play } from 'lucide-react'
 import { formatCost, formatTokens } from '../../lib/agentOps'
-import { CASES, runCase, summarize, toCsv } from '../../lib/evalBench'
+import { CASES, KEY_STATUS, runCase, summarize, toCsv } from '../../lib/evalBench'
 import type { CaseResult } from '../../lib/evalBench'
 import { useCairn } from '../../store/useCairn'
 import Button from '../ui/Button'
@@ -44,6 +44,11 @@ export default function TestBench() {
             {CASES.length} cases from <code>src/evals/intake-cases.json</code>, each with its answer key. Runs the same intake code as the
             inbox, {live ? 'calling Claude (live agents are on)' : 'on the mock (turn on live agents in Settings to test Claude)'}.
           </p>
+          {KEY_STATUS === 'draft' && (
+            <p className="mt-1 max-w-3xl text-xs font-semibold text-amber">
+              Draft answer key. Claude wrote the expected answers for the new cases; the team reviews them before the bench is run for the report.
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
           {results.length > 0 && !running && (

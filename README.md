@@ -41,7 +41,7 @@ The **How to use** tab in the app plays a three-minute video of this path.
 
 ## Test bench
 
-Add cases to `src/evals/intake-cases.json` (write `expect` before you run). Fields left out of `expect` are not scored. Run them in Dev, **Intake test bench**, once on the mock and once with live agents on, and download the CSV for the appendix.
+The bench has 23 cases in `src/evals/intake-cases.json`, also shown in the Inbox as test case emails. The answer key is a draft (`keyStatus: draft`): review each `expect` block and set `keyStatus` to `final` before the report run. Add cases there (write `expect` before you run). Fields left out of `expect` are not scored. Run them in Dev, **Intake test bench**, once on the mock and once with live agents on, and download the CSV for the appendix.
 
 ## Hand-in zip
 
