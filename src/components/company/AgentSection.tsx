@@ -7,6 +7,7 @@ import type { Company, StageId } from '../../data/types'
 import { formatCost, formatTokens, pipelineLoad, prodPipeline } from '../../lib/agentOps'
 import { buildInput } from '../../lib/agents/context'
 import { runAgent } from '../../lib/agents/run'
+import type { RunProgress } from '../../lib/agents/run'
 import { isEditable } from '../../lib/rules'
 import { formatDateTime } from '../../lib/time'
 import { useCairn } from '../../store/useCairn'
@@ -37,6 +38,7 @@ export default function AgentSection({ company, stage }: Props) {
   const feedback = useCairn((s) => s.feedback)
 
   const [running, setRunning] = useState(false)
+  const [progress, setProgress] = useState<RunProgress | null>(null)
   const [editing, setEditing] = useState(false)
   const custom = company.agentInstructions[stage]
   const [draft, setDraft] = useState(custom ?? agent.instructions)
@@ -55,10 +57,11 @@ export default function AgentSection({ company, stage }: Props) {
     setRunning(true)
     try {
       const input = buildInput(company, stage, fund, inbox)
-      const result = await runAgent(input, live, currentUserId, steps)
+      const result = await runAgent(input, live, currentUserId, steps, setProgress)
       addAgentRun(company.id, stage, result)
     } finally {
       setRunning(false)
+      setProgress(null)
     }
   }
 
@@ -124,9 +127,19 @@ export default function AgentSection({ company, stage }: Props) {
       )}
 
       {running && (
-        <p className="mt-4 text-sm text-ink-500">
-          Reading this company's file{live ? ' with Claude' : ''}. Nothing is saved until you accept.
-        </p>
+        <div className="mt-4 text-sm text-ink-500">
+          <p>
+            Reading this company's file{live ? ' with Claude' : ''}. Nothing is saved until you accept.
+            {live && ' Live steps can take a minute or two each.'}
+          </p>
+          {progress && progress.total > 0 && (
+            <p className="mt-1 text-ink-700">
+              {progress.current
+                ? `Step ${progress.done + 1} of ${progress.total}: ${progress.current}`
+                : `All ${progress.total} steps done. Putting the results together.`}
+            </p>
+          )}
+        </div>
       )}
 
       {pending && !running && (

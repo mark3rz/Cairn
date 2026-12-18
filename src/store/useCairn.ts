@@ -26,6 +26,7 @@ import type {
   Vertical,
 } from '../data/types'
 import { hasImpl } from '../lib/agents/steps'
+import { clampCheck } from '../lib/check'
 import type { CallRecord } from '../lib/claude'
 import { formatUsd } from '../lib/format'
 import { newId, slugify } from '../lib/id'
@@ -404,7 +405,9 @@ export const useCairn = create<CairnState>()(
             for (const text of run.nextSteps) {
               record.nextSteps.push({ id: newId('step'), text, ownerId: c.ownerId, due: null, done: false })
             }
-            if (run.proposedCheckUsd && c.checkUsd === null) c.checkUsd = run.proposedCheckUsd
+            // Clamped again here so a stored or edited run can never set a check outside the fund's range.
+            const { check } = clampCheck(run.proposedCheckUsd, get().fund)
+            if (check && c.checkUsd === null) c.checkUsd = check
             c.activity.unshift(
               activity(
                 by,

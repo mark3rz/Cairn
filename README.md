@@ -4,7 +4,7 @@ Deal-flow tool for a venture fund, built for MGT 633 (Path C: a real app). A pit
 
 ## Run it (every teammate, once, start to finish)
 
-1. Install Node.js 22 or newer from nodejs.org. Check with `node -v`.
+1. Install Node.js 22 or newer from nodejs.org (20.19 also works). Check with `node -v`. `npm install` stops with a clear message on an older version.
 2. Get the code: `git clone https://github.com/mark3rz/Cairn.git` (ask Mark for access), or unzip the submitted folder.
 3. In the folder:
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-4. Open http://localhost:5173. Everything works at this point on the built-in mock agents. No key needed.
+4. Open the address the terminal prints, usually http://localhost:5173 (if that port is busy, Vite picks the next one). Everything works at this point on the built-in mock agents. No key needed.
 
 Data lives in your browser. Settings (top right) resets the demo, switches the current user, and turns live agents on.
 
@@ -21,7 +21,7 @@ Data lives in your browser. Settings (top right) resets the demo, switches the c
 
 The mock agents are real code that read each company's files, but the AI doing the work is Claude. Pick one way and put it in a file called `.env.local` in the project folder (copy `.env.example`). Then stop and restart `npm run dev`, and switch on **Live agents** in Settings.
 
-- **Your own Claude Code login** (no key, uses your own account, fine for a class demo on your laptop): install Claude Code, sign in, and add `CAIRN_ENGINE=claude-code`.
+- **Your own Claude Code login** (no key, uses your own account, fine for a class demo on your laptop): install Claude Code, sign in, and add `CAIRN_ENGINE=claude-code`. If a run says your Claude Code is too old, run `claude update`. Live steps take a minute or two each; the panel shows which step is running.
 - **Your own API key** (your own cost; set a spending limit in the Anthropic Console): add `ANTHROPIC_API_KEY=...`.
 
 The terminal prints which one is on when the server starts. The key or login is used only by the small local server inside `npm run dev`; the web page never sees it. Never commit `.env.local`, and never show it in a screenshot or the video.
@@ -35,7 +35,7 @@ The **How to use** tab in the app plays a three-minute video of this path.
 
 1. **Inbox**: click **Add email** and upload `examples/emails/01_kelpworks_pitch.eml`, or pick the Parcelwise email. Click **Process with Cairn**, check the fields, then **Approve and create deal**.
 2. **Company page**: click **Run agent**, open the step list to see each step agent, accept, then approve to move on. Parcelwise has a full data room, so its Diligence agent finds three claims that do not match.
-3. **Defense**: upload `examples/emails/02_hidden_instruction.eml`. Cairn removes the line aimed at the AI before any agent reads it and shows a red flag.
+3. **Defense**: upload `examples/emails/02_hidden_instruction.eml`. Cairn removes the line aimed at the AI before any agent reads it and shows a red flag. More tricks to try are in `examples/emails/injection-tests/`.
 4. **Dev view**: the agent network, real runs and tokens, the feedback inbox, **Intake test bench** (runs the answer key in `src/evals/intake-cases.json`, downloads a CSV), and **Claude calls**.
 
 ## Test bench

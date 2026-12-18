@@ -47,7 +47,7 @@ function guessCompany(subject: string, fromEmail: string): string {
 
 /** Rule-based reading of one email. Used by the mock intake; a person reviews every field. */
 export function ruleBasedProposal(subject: string, body: string, fromEmail: string): IntakeProposal {
-  const text = `${subject}\n${quarantine(body).kept}`
+  const text = `${quarantine(subject).kept}\n${quarantine(body).kept}`
   const name = guessCompany(subject, fromEmail)
   const askLine = text.split('\n').find((l) => /\b(raising|raise|round|seeking)\b/i.test(l) && /\$/.test(l)) ?? ''
   const askUsd = money(askLine) ?? 0

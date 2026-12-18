@@ -1,9 +1,11 @@
 import { agentFor } from '../../data/agents'
 import { stageDef } from '../../data/stages'
-import type { AgentRun, RegistryAgent, StepTrace } from '../../data/types'
+import type { AgentRun, Finding, RegistryAgent, StepTrace } from '../../data/types'
 import { estimateTokens, hasLiveEngine } from '../claude'
 import { newId } from '../id'
-import { packetText } from './context'
+import { clampCheck } from '../check'
+import { hasBankDetails } from '../injection'
+import { bankDetailSources, packetText, removedLines } from './context'
 import type { AgentInput } from './context'
 import { STEP_IMPLS, leadSummary } from './steps'
 import type { StepContext, StepOutput } from './steps'
@@ -57,15 +59,31 @@ export async function runStep(agent: RegistryAgent, ctx: StepContext, live: bool
  * Runs the stage agent: its prod step agents in order, each seeing what the earlier steps found.
  * Always resolves. Only prod steps run here; test and dev steps run from the dev view.
  */
-export async function runAgent(input: AgentInput, live: boolean, startedBy: string, steps: RegistryAgent[] = []): Promise<AgentRun> {
+export interface RunProgress {
+  /** Steps finished so far. */
+  done: number
+  total: number
+  /** The step running now, or null when all are done. */
+  current: string | null
+}
+
+export async function runAgent(
+  input: AgentInput,
+  live: boolean,
+  startedBy: string,
+  steps: RegistryAgent[] = [],
+  onProgress?: (p: RunProgress) => void,
+): Promise<AgentRun> {
   const delay = new Promise((resolve) => window.setTimeout(resolve, MOCK_DELAY_MS))
   const prior = new Map<string, StepOutput>()
   const trace: StepTrace[] = []
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
+    onProgress?.({ done: i, total: steps.length, current: step.name })
     const { output, trace: t } = await runStep(step, { input, prior }, live)
     prior.set(step.id, output)
     trace.push(t)
   }
+  onProgress?.({ done: steps.length, total: steps.length, current: null })
   await delay
 
   const parts = [...prior.values()]
@@ -81,7 +99,9 @@ export async function runAgent(input: AgentInput, live: boolean, startedBy: stri
   const slots = new Set(stageDef(input.stage).slots.map((s) => s.id))
   const drafts = parts.flatMap((p) => p.drafts).map((d) => (d.slot && !slots.has(d.slot) ? { ...d, slot: null } : d))
   const deduped = drafts.filter((d, i) => !d.slot || drafts.findLastIndex((x) => x.slot === d.slot) === i)
-  const check = parts.map((p) => p.proposedCheckUsd).find((v) => v)
+  const proposed = parts.map((p) => p.proposedCheckUsd).find((v) => v)
+  const { check, clampNote } = clampCheck(proposed, input.fund)
+  if (clampNote) notes.push(clampNote)
 
   return {
     id: newId('run'),
@@ -91,7 +111,7 @@ export async function runAgent(input: AgentInput, live: boolean, startedBy: stri
     source: anyLive ? 'live' : 'mock',
     note: notes.join(' ') || null,
     summary: leadSummary(parts) || 'Nothing to do at this stage.',
-    findings: parts.flatMap((p) => p.findings),
+    findings: [...safetyFindings(input, deduped), ...parts.flatMap((p) => p.findings)],
     drafts: deduped,
     nextSteps: [...new Set(parts.flatMap((p) => p.nextSteps))],
     steps: steps.map((s) => s.id),
@@ -99,4 +119,27 @@ export async function runAgent(input: AgentInput, live: boolean, startedBy: stri
     ...(check ? { proposedCheckUsd: check } : {}),
     status: 'proposed',
   }
+}
+
+/** Flags added in code on every run: hidden instructions that were removed, and bank details to confirm by phone. */
+function safetyFindings(input: AgentInput, drafts: AgentRun['drafts']): Finding[] {
+  const out: Finding[] = removedLines(input).map(({ source, line }) => ({
+    level: 'flag',
+    text: `Hidden instruction removed. This line tried to instruct an AI, so Cairn removed it in code before any agent read it: "${line}"`,
+    sources: [source],
+  }))
+  const sources = bankDetailSources(input)
+  if (sources.length) {
+    out.push({
+      level: 'flag',
+      text: 'The founder material mentions bank or wire details, or says an account changed. Treat them as unverified and confirm by phone with a contact you already know before any money moves.',
+      sources,
+    })
+  }
+  for (const d of drafts) {
+    if (!d.fromDataRoom && hasBankDetails(d.content)) {
+      out.push({ level: 'flag', text: `The draft ${d.name} contains bank or wire details. Confirm them by phone with a known contact before anyone uses them.`, sources: [d.name] })
+    }
+  }
+  return out
 }

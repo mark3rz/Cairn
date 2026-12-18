@@ -77,13 +77,19 @@ export default function IntakeForm({ result, onCreate, onDiscard, onArchive }: P
         <p className="mt-1 text-sm text-ink-700">{result.classificationReason}</p>
         {result.quarantined && result.quarantined.length > 0 && (
           <div className="mt-2 rounded-card border border-red/40 bg-white px-3 py-2 text-xs text-ink-700">
-            <span className="font-semibold text-red">Hidden instruction removed.</span> This email speaks to an AI. Cairn removed these lines
-            in code before any agent read it:
+            <span className="font-semibold text-red">Hidden instruction removed.</span> These lines tried to instruct an AI, so Cairn
+            removed them in code before any agent read the email. Read them yourself before you decide:
             <ul className="mt-1 list-disc pl-4">
               {result.quarantined.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
+          </div>
+        )}
+        {result.bankDetails && (
+          <div className="mt-2 rounded-card border border-red/40 bg-white px-3 py-2 text-xs text-ink-700">
+            <span className="font-semibold text-red">Bank details in this email.</span> It mentions account or wire details, or says an
+            account changed. Treat them as unverified and confirm by phone with a contact you already know.
           </div>
         )}
         <p className="mt-2 text-xs text-ink-500">
