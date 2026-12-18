@@ -4,7 +4,7 @@ import { agentFor } from '../data/agents'
 import { SEED_REGISTRY } from '../data/agentRegistry'
 import type { AgentDay } from '../data/agentHistory'
 import { makeAgentHistory, makeSeedChanges, makeSeedFeedback } from '../data/agentHistory'
-import { DEFAULT_FUND, DEFAULT_USER_ID, SYSTEM_ID, makeSeed } from '../data/seed'
+import { DEFAULT_FUND, DEFAULT_USER_ID, makeSeed } from '../data/seed'
 import { STAGES, stageDef, stageIndex } from '../data/stages'
 import type {
   ActivityEntry,
@@ -21,11 +21,12 @@ import type {
   PassReason,
   Round,
   StageId,
-  StageRecord,
   StepTrace,
   Vertical,
 } from '../data/types'
 import { hasImpl } from '../lib/agents/steps'
+import { clampCheck } from '../lib/check'
+import { companyFromEmail } from '../lib/companyFromEmail'
 import type { CallRecord } from '../lib/claude'
 import { formatUsd } from '../lib/format'
 import { newId, slugify } from '../lib/id'
@@ -127,10 +128,6 @@ export interface NewAgentInput {
 
 const NEXT_ENV: Record<AgentEnv, AgentEnv | null> = { dev: 'test', test: 'prod', prod: null }
 const PREV_ENV: Record<AgentEnv, AgentEnv | null> = { prod: 'test', test: 'dev', dev: null }
-
-function emptyStage(): StageRecord {
-  return { summary: '', nextSteps: [], documents: [], approval: null, enteredAt: null, agentRuns: [] }
-}
 
 function activity(by: string, kind: ActivityEntry['kind'], stage: StageId, text: string): ActivityEntry {
   return { id: newId('act'), at: new Date().toISOString(), by, kind, stage, text }
@@ -284,76 +281,7 @@ export const useCairn = create<CairnState>()(
           const by = state.currentUserId
           const base = slugify(fields.name) || 'company'
           const id = state.companies.some((c) => c.id === base) ? `${base}-${Date.now().toString(36)}` : base
-          const prefix = fields.name.replace(/[^A-Za-z0-9]/g, '') || 'Company'
-          const stages = Object.fromEntries(STAGES.map((s) => [s.id, emptyStage()])) as Record<StageId, StageRecord>
-          const emailText = `From: ${email.fromName} <${email.fromEmail}>\nTo: ${email.to}\nSubject: ${email.subject}\n\n${email.body}`
-          stages.inbound = {
-            ...emptyStage(),
-            summary: `${fields.oneLiner}. ${fields.round} round, raising ${formatUsd(fields.askUsd)}${
-              fields.valuationUsd ? ` at ${formatUsd(fields.valuationUsd)} post` : ''
-            }.`,
-            enteredAt: now,
-            documents: [
-              {
-                id: newId('doc'),
-                name: `${prefix}_pitch_email.eml`,
-                type: 'EML',
-                requiredSlot: 'pitch_email',
-                uploadedBy: SYSTEM_ID,
-                uploadedAt: now,
-                sizeKb: Math.max(2, Math.round(emailText.length / 1024)),
-                content: emailText,
-                source: 'intake',
-              },
-              ...(email.deck
-                ? [
-                    {
-                      id: newId('doc'),
-                      name: email.deck.fileName,
-                      type: 'PDF',
-                      requiredSlot: 'pitch_deck',
-                      uploadedBy: SYSTEM_ID,
-                      uploadedAt: now,
-                      sizeKb: email.deck.sizeKb,
-                      source: 'intake' as const,
-                    },
-                  ]
-                : []),
-            ],
-          }
-          const company: Company = {
-            id,
-            name: fields.name.trim(),
-            oneLiner: fields.oneLiner.trim(),
-            vertical: fields.vertical,
-            round: fields.round,
-            ownerId: fields.ownerId,
-            founderName: fields.founderName.trim(),
-            founderEmail: fields.founderEmail.trim(),
-            monogramColor: email.monogramColor,
-            receivedAt: now,
-            currentStage: 'inbound',
-            stageEnteredAt: now,
-            status: 'active',
-            passReason: null,
-            askUsd: fields.askUsd,
-            valuationUsd: fields.valuationUsd,
-            checkUsd: null,
-            deployedUsd: 0,
-            stages,
-            activity: [
-              ...(email.deck
-                ? [activity(SYSTEM_ID, 'upload', 'inbound', `Attached ${email.deck.fileName} from the pitch email`)]
-                : []),
-              activity(by, 'created', 'inbound', 'Deal created from the inbound email after review of intake fields'),
-            ],
-            deck: email.deck,
-            dataRoom: email.dataRoom,
-            claimChecks: email.claimChecks,
-            chat: [],
-            agentInstructions: {},
-            sourceEmailId: email.id,
-          }
+          const company = companyFromEmail(email, fields, id, by, now)
           set({
             companies: [company, ...state.companies],
             inbox: state.inbox.map((e) => (e.id === emailId ? { ...e, status: 'created', companyId: id } : e)),
@@ -404,7 +332,9 @@ export const useCairn = create<CairnState>()(
             for (const text of run.nextSteps) {
               record.nextSteps.push({ id: newId('step'), text, ownerId: c.ownerId, due: null, done: false })
             }
-            if (run.proposedCheckUsd && c.checkUsd === null) c.checkUsd = run.proposedCheckUsd
+            // Clamped again here so a stored or edited run can never set a check outside the fund's range.
+            const { check } = clampCheck(run.proposedCheckUsd, get().fund)
+            if (check && c.checkUsd === null) c.checkUsd = check
             c.activity.unshift(
               activity(
                 by,

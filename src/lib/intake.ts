@@ -1,6 +1,7 @@
 import type { InboundEmail } from '../data/types'
+import { deckText } from '../data/examples'
 import { estimateTokens, hasLiveEngine } from './claude'
-import { quarantine } from './injection'
+import { hasBankDetails, quarantine } from './injection'
 import type { IntakeFields } from '../store/useCairn'
 
 export interface IntakeResult {
@@ -14,6 +15,8 @@ export interface IntakeResult {
   source: 'mock' | 'live'
   /** Lines removed because they spoke to an AI. Shown to the person as a flag. */
   quarantined?: string[]
+  /** True when the email or deck mentions bank or wire details, or a changed account. */
+  bankDetails?: boolean
   /** Real counts from the API for live runs; an estimate for the mock. */
   tokens?: { input: number; output: number; estimated: boolean }
 }
@@ -60,8 +63,10 @@ export interface IntakeRun {
 /** Runs intake for one email. Always resolves: any live failure falls back to the mock. */
 export async function runIntake(email: InboundEmail, live: boolean, delayMs = MOCK_DELAY_MS): Promise<IntakeRun> {
   const run = await runIntakeInner(email, live, delayMs)
-  const { removed } = quarantine(email.body)
-  return removed.length ? { ...run, result: { ...run.result, quarantined: removed } } : run
+  const parts = [email.subject, email.body, email.deck ? deckText(email.deck) : '']
+  const removed = parts.flatMap((t) => quarantine(t).removed)
+  const bankDetails = parts.some(hasBankDetails)
+  return { ...run, result: { ...run.result, ...(removed.length ? { quarantined: removed } : {}), ...(bankDetails ? { bankDetails } : {}) } }
 }
 
 async function runIntakeInner(email: InboundEmail, live: boolean, delayMs: number): Promise<IntakeRun> {

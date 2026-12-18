@@ -125,6 +125,7 @@ Changing this model requires a decision log entry.
 - **Board side of the feedback loop**: the stage agent panel shows how many steps run and the cost per run, asks for feedback on the latest decided run, lists "What changed" (prod changes for that stage) and "Your feedback" with its status and the dev reply.
 - Phase 4: Inbox gains **Add email** (upload .eml or .txt, or paste) and a demo banner (production would connect read-only to Outlook or Gmail); intake shows a red flag when lines aimed at an AI were removed. Run cards list each step agent with tokens. The dev view gains a demo-history checkbox, measured-versus-estimated tokens, "Try it on a deal" for any step agent, the **Intake test bench**, **Claude calls**, and a GitHub (demo) note; the catalog and GitHub links are labelled demo.
 - **How to use** (`/how-to`): the recorded demo video (`public/how-to/cairn-demo.mp4`, about 3:20), what it covers, and steps to try it yourself.
+- **Why Cairn?** (`/why`): six cards on the deal-flow value (with live counts from the board), then an emphasized **agent library** section: every step agent with code, the rule checks it is held to (`src/lib/agentTests.ts`), and its results on the example deals plus one deal with planted attacks. Runs in mock on open; **Run live with Claude** sends one call per agent on the attack deal plus the intake answer key. À la carte agents are listed as Demo, not tested. A positioning line from `src/data/whyCairn.ts` shows once the team fills it in.
 - **Settings menu**: reset demo data, toggle live agents (intake, stage agents, chat replies), switch current user.
 
 ## 8. Design system (canonical)
@@ -228,6 +229,10 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
 - [x] **Phase 3: Dev view.** Agent registry with step pipelines and envs, usage and cost, catalog with stars and drag and drop, promote and retire, feedback from the board, replies back to the board, GitHub links.
   Check: dragging a catalog agent onto Diligence installs it in dev; promoting Cap table checker to prod logs a change and shows on Tessel Health's panel; feedback given on Tessel Health shows in the Dev inbox. Checked in a browser with no console errors; build and lint pass.
+- [x] **Phase 4c: Why Cairn tab.** Deal-flow value cards, agent library with rule checks per agent, live run option, demo catalog.
+  Check: page runs all checks on open with no console errors; live run against a stand-in API fills results and shows failures; à la carte agents labelled Demo.
+- [x] **Phase 4b: Run-through fixes.** Injection filter on all founder material, check clamp, bank-detail flags, Windows-safe Claude Code engine, step progress, Node version check.
+  Check: injection test emails A, B, D flagged, C raises the bank flag, E not flagged; Brightpaw and Coolstack stage runs carry the flags; bench cases still score as expected. The Windows path was not run on Windows.
 - [x] **Phase 4: Hand-off.** Real step agents, local Claude server (API key or Claude Code login), email upload, injection filter, test bench, call log, README and assignment audit.
   Check: mock path runs Parcelwise from email to IC review; with a stand-in API on the local server, intake and stage agents run live with per-step token counts, the call log fills, and the hidden-instruction email is flagged; bench runs 3 of 3. A real key and Claude Code login were not available here.
 
@@ -285,6 +290,11 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-17 | Lines in an email that address an AI are removed in code before any agent reads them, and shown to the person | A defense enforced in code, as the assignment asks |
 | 2026-12-17 | Inbox upload takes .eml or text; the mock proposal is rule-based extraction; production would connect read-only to Outlook or Gmail | Mark asked for upload, highlighted as the stand-in for a mail connection |
 | 2026-12-17 | Intake test bench reads `src/evals/intake-cases.json`; ships with 3 example cases, the team writes the rest of the answer key | Mark asked not to have his deliverables written for him; the answer key must be written before running |
+| 2026-12-18 | The injection filter covers all founder material (email subject and body, deck, data room, accepted agent drafts) for every stage agent and intake, not only the email body. Team chat is not filtered. Lines that open or close Cairn's wrapper tags are removed | Run-through review found the deck, data room and subject went to agents unfiltered; Mark chose "Fix all six" |
+| 2026-12-18 | Filter matches on a normalized copy (Unicode folded, invisible characters removed, look-alike letters mapped, accents dropped), checks pairs of lines and base64 text, and covers Spanish, Portuguese, French, Italian and German. The "AI will / should" rule was dropped | It missed 13 of 16 test tricks and flagged normal AI-startup pitches. Now 14 of 16 are caught and 0 of 5 normal lines flagged; the 2 misses (a false data claim, a wire swap) are covered by the bank-details flag and the guardrail prompt |
+| 2026-12-18 | A proposed check is clamped to the fund's check range in code, on the run and again on accept. Bank or wire details in founder material or drafts raise a flag to confirm by phone | A founder email could steer an agent to an uncapped check or plant wire details |
+| 2026-12-18 | Claude Code engine passes the system prompt in a file and the material on stdin; on Windows the JSON schema joins the prompt file. Node `^20.19.0 || >=22.12.0` required, enforced by `.npmrc` | Windows cmd.exe cannot carry multi-line arguments; Vite 8 needs this Node |
+| 2026-12-18 | Why Cairn tab: deal-flow value first, then the tested agent library as the emphasized section. Agent checks are rule checks any agent must pass (runs, cites, one deal only, own slots, ignores hidden instructions, no bank details, check in range) plus the claim answer key bundled with the example data rooms. Results are not saved; they rerun on open | Mark's idea of Cairn as a leading VC agent-eval offering; checks stay generic so the team still writes the intake answer key |
 
 ## 14. Open questions
 
@@ -294,6 +304,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
+- 2026-12-18: Why Cairn? tab added with the agent library and its checks (22 step agents, 556 checks in mock, all pass; a broken stand-in agent fails 5 of 6 checks, so the checks can fail). Live path checked against a stand-in API. Company creation moved to `src/lib/companyFromEmail.ts` so tests build deals the same way the inbox does.
+- 2026-12-18: Six run-through fixes: injection filter on all founder material with fewer false alarms, wrapper tags removed, check size clamped, bank-detail flags, Claude Code engine safe on Windows, step-by-step progress while agents run, Node version enforced. Five injection test emails in `examples/emails/injection-tests/`. Checked in a browser: four attack emails flagged, the normal AI pitch not flagged, flags appear on stage agent runs.
 - 2026-12-18: How to use tab added to the top bar, playing the demo video (Mark's request).
 
 - 2026-12-17: Phase 4 hand-off: real step agents, local Claude server with API key or Claude Code engine, call log, email upload, injection filter, intake test bench, demo labels, README and docs/ASSIGNMENT_AUDIT.md. Browser-checked in mock mode and live against a stand-in API.

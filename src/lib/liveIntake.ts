@@ -87,7 +87,10 @@ interface LiveOutput {
 }
 
 export async function liveIntake(email: InboundEmail): Promise<IntakeResult> {
+  // Every founder-written part is filtered: subject, body and the attached deck.
+  const subject = quarantine(email.subject).kept
   const { kept } = quarantine(email.body)
+  const deck = email.deck ? quarantine(deckText(email.deck)).kept : null
   const reply = await askClaude({
     purpose: 'intake',
     maxTokens: 4000,
@@ -98,11 +101,11 @@ export async function liveIntake(email: InboundEmail): Promise<IntakeResult> {
       '<email>',
       `From: ${email.fromName} <${email.fromEmail}>`,
       `To: ${email.to}`,
-      `Subject: ${email.subject}`,
+      `Subject: ${subject}`,
       '',
       kept,
       '',
-      email.deck ? `Attached deck ${email.deck.fileName}:\n${deckText(email.deck)}` : 'No attachment.',
+      email.deck && deck !== null ? `Attached deck ${email.deck.fileName}:\n${deck}` : 'No attachment.',
       '</email>',
     ].join('\n'),
   })

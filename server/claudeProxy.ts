@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { appendFile, mkdir, mkdtemp } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
@@ -83,10 +83,20 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
   const started = Date.now()
   // An empty folder, so no project CLAUDE.md or settings leak into the prompt.
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'cairn-'))
-  const args = ['-p', '--output-format', 'json', '--model', MODEL, '--system-prompt', r.system, '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--effort', effort]
-  if (r.schema) args.push('--json-schema', JSON.stringify(r.schema))
+  // The system prompt goes in a file and the company material goes on stdin, so no long or multi-line text
+  // is passed as a command-line argument. Windows runs claude.cmd through cmd.exe, which cannot carry
+  // line breaks or quotes in arguments reliably, so there the JSON schema joins the prompt file too.
+  const windows = process.platform === 'win32'
+  const schemaInPrompt = windows && r.schema
+  const systemFile = path.join(cwd, 'system.txt')
+  await writeFile(
+    systemFile,
+    schemaInPrompt ? `${r.system}\n\nReply with only one JSON object, no other text, that matches this JSON Schema:\n${JSON.stringify(r.schema)}` : r.system,
+  )
+  const args = ['-p', '--output-format', 'json', '--model', MODEL, '--system-prompt-file', windows ? `"${systemFile}"` : systemFile, '--tools', windows ? '""' : '', '--strict-mcp-config', '--no-session-persistence', '--effort', effort]
+  if (r.schema && !schemaInPrompt) args.push('--json-schema', JSON.stringify(r.schema))
   const raw = await new Promise<string>((resolve, reject) => {
-    const child = spawn(process.platform === 'win32' ? 'claude.cmd' : 'claude', args, { cwd, shell: process.platform === 'win32' })
+    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true })
     let out = ''
     let err = ''
     const timer = setTimeout(() => child.kill(), 300_000)
@@ -96,10 +106,11 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
     child.on('close', () => {
       clearTimeout(timer)
       if (out.trim()) resolve(out)
+      else if (/unknown option/i.test(err)) reject(new Error(`Your Claude Code is too old for Cairn (${err.trim()}). Run: claude update`))
       else reject(new Error(err.trim() || 'claude returned nothing'))
     })
     child.stdin.end(r.user)
-  })
+  }).finally(() => rm(cwd, { recursive: true, force: true }).catch(() => undefined))
   const res = JSON.parse(raw) as {
     is_error?: boolean
     result?: string
