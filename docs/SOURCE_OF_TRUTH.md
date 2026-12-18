@@ -317,6 +317,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
+- 2026-12-18: README start section rewritten for a first-time user: zip or GitHub, one step at a time, a troubleshooting table, and one section for live agents.
 - 2026-12-18: Ranged-ask rule in the live intake prompt, and full live rerun (23 of 23).
 - 2026-12-18: Report evidence: frozen answer key, `scripts/bench.mjs`, and mock and live bench runs.
 - 2026-12-18: Intake test bench grows from 3 to 23 cases (13 built to fail) with a draft answer key, and every case is in the Inbox as a test case email.

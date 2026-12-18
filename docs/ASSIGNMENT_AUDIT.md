@@ -33,7 +33,7 @@ Legend: **Met** (the build does it), **Ready** (the build gives you what you nee
 |---|---|---|
 | Project folder as a zip with a README | Ready | `git archive --format=zip -o cairn.zip HEAD`. README explains each part and how to run it. |
 | No keys, passwords or personal information | Met | Checked: no key in the repo. Fund team members appear by name at Mark's request; founders and companies are made up. Confirm the team is comfortable with its own names in the app. |
-| Every teammate runs it start to finish | Team | README "Run Cairn (professor and teammates)" and "A full run in five minutes". |
+| Every teammate runs it start to finish | Team | README "Start here: run Cairn on your computer" and "A full run in five minutes". |
 | Video, report, reflections, contribution form | Team | - |
 
 ## Data rules
