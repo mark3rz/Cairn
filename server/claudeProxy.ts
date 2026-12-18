@@ -103,6 +103,23 @@ function checkClaudeCode(): void {
   })
 }
 
+/** The JSON result of `claude -p --output-format json`, even if a warning line was printed before it. */
+function parseCliJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    const line = raw.split('\n').reverse().find((l) => l.trim().startsWith('{'))
+    if (line) {
+      try {
+        return JSON.parse(line)
+      } catch {
+        /* fall through */
+      }
+    }
+    throw new Error(`Claude Code returned something Cairn could not read: ${raw.trim().slice(0, 300)}`)
+  }
+}
+
 /** Runs one prompt through `claude -p` on the user's own Claude Code login. No tools, no session saved. */
 async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeReply> {
   const effort = effortOf(r)
@@ -125,32 +142,45 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
     const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true, env: subscriptionEnv() })
     let out = ''
     let err = ''
-    const timer = setTimeout(() => child.kill(), 300_000)
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      child.kill()
+    }, 300_000)
     child.stdout.on('data', (d) => (out += d))
     child.stderr.on('data', (d) => (err += d))
     child.on('error', (e) => reject(new Error(`Could not start claude: ${e.message}. Is Claude Code installed and signed in?`)))
     child.on('close', () => {
       clearTimeout(timer)
-      if (out.trim()) resolve(out)
+      if (timedOut) reject(new Error('Claude Code took more than 5 minutes, so Cairn stopped it'))
+      else if (out.trim()) resolve(out)
       else if (/unknown option/i.test(err)) reject(new Error(`Your Claude Code is too old for Cairn (${err.trim()}). Run: claude update`))
       else reject(new Error(err.trim() || 'claude returned nothing'))
     })
     child.stdin.end(r.user)
   }).finally(() => rm(cwd, { recursive: true, force: true }).catch(() => undefined))
-  const res = JSON.parse(raw) as {
+  const res = parseCliJson(raw) as {
     is_error?: boolean
+    subtype?: string
     result?: string
     structured_output?: unknown
     stop_reason?: string | null
     usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
   }
-  if (res.is_error) throw new Error(res.result || 'claude reported an error')
+  if (res.is_error) {
+    const msg = res.result || 'no message'
+    const signIn = /401|authenticat|oauth|log ?in|sign ?in|invalid api key/i.test(msg)
+      ? ' Your Claude Code sign-in has expired: run `claude` in Terminal, type /login, sign in, then try again.'
+      : ''
+    throw new Error(`Claude Code reported an error${res.subtype ? ` (${res.subtype})` : ''}: ${msg}.${signIn}`)
+  }
   const u = res.usage ?? {}
   const reply: ClaudeReply = {
     engine: 'claude-code',
     text: res.structured_output !== undefined ? JSON.stringify(res.structured_output) : (res.result ?? ''),
     model: MODEL,
-    stopReason: res.stop_reason ?? 'end_turn',
+    // Claude Code returns structured output through its own tool, so its stop reason can read tool_use. Only a cut-off matters here.
+    stopReason: res.stop_reason === 'max_tokens' || res.stop_reason === 'refusal' ? res.stop_reason : 'end_turn',
     inputTokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
     outputTokens: u.output_tokens ?? 0,
     ms: Date.now() - started,
