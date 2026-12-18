@@ -53,7 +53,7 @@ Zip the folder without `node_modules`, `dist`, `logs` and `.env.local`: `git arc
 
 ## Markets
 
-The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal on the board covers.
+The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal in Investors covers.
 
 The snapshot in the repo has simulated history, marked on the page. A GitHub Action (`.github/workflows/markets-daily.yml`) refreshes it every day at 11:00 UTC once this branch is on `main`; its first run backfills real counts. Add a `FIRECRAWL_API_KEY` repository secret for headlines. To refresh by hand, put the key in `.env.local` and run:
 

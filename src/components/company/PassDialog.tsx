@@ -34,7 +34,7 @@ export default function PassDialog({ company, onClose }: { company: Company; onC
       }
     >
       <p className="text-ink-700">
-        The deal leaves the board at {stageDef(company.currentStage).label}. Its paper trail stays.
+        The deal leaves Investors at {stageDef(company.currentStage).label}. Its paper trail stays.
       </p>
       <label className="block">
         <span className="eyebrow">Reason</span>

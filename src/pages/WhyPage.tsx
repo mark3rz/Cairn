@@ -23,10 +23,10 @@ export default function WhyPage() {
       link: 'Inbox',
     },
     {
-      title: `${STAGES.length} stages, one board`,
-      text: `From Inbound to Close, each deal shows its stage, days in process and days in stage, so stalled deals stand out. ${active} active ${active === 1 ? 'deal' : 'deals'} on the board.`,
+      title: `${STAGES.length} stages, one view`,
+      text: `From Inbound to Close, each deal shows its stage, days in process and days in stage, so stalled deals stand out. ${active} active ${active === 1 ? 'deal' : 'deals'} in Investors.`,
       to: '/',
-      link: 'Board',
+      link: 'Investors',
     },
     {
       title: 'Agents draft every stage',
@@ -48,7 +48,7 @@ export default function WhyPage() {
     },
     {
       title: 'Markets you are not watching',
-      text: 'A daily read of attention by market flags spikes and rising trends in areas with no deal on the board yet.',
+      text: 'A daily read of attention by market flags spikes and rising trends in areas with no deal in Investors yet.',
       to: '/markets',
       link: 'Markets',
     },

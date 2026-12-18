@@ -75,7 +75,7 @@ export default function FundPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <BarPanel title="Funnel" note="Deals that reached each stage" data={funnelData} unit="deal" />
-        <BarPanel title="Passes by reason" note="Why deals left the board. Reasons with no passes are left out." data={passData} unit="pass" empty="No passes yet." />
+        <BarPanel title="Passes by reason" note="Why deals left Investors. Reasons with no passes are left out." data={passData} unit="pass" empty="No passes yet." />
       </div>
 
       <VerticalTable rows={verticalRows} />

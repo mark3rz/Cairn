@@ -29,7 +29,7 @@ export default function MarketsPage() {
         <h1 className="title text-3xl">Markets</h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-500">
           Daily Hacker News stories and comments for {MARKETS.topics.length} emerging markets, {dayLabel(first)} to {dayLabel(last)}.
-          Cairn flags spikes and rising trends, and calls out the ones no deal on our board covers. It measures discussion, not web traffic.
+          Cairn flags spikes and rising trends, and calls out the ones no deal in Investors covers. It measures discussion, not web traffic.
           Updated {formatDateTime(MARKETS.generatedAt)}.
         </p>
       </div>
@@ -44,7 +44,7 @@ export default function MarketsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <SignalList
           title="Markets we may be missing"
-          note="Flagged, and no active or portfolio deal on our board matches."
+          note="Flagged, and no active or portfolio deal in Investors matches."
           signals={missing}
           selectedId={selected.topic.id}
           onSelect={setSelectedId}
@@ -52,7 +52,7 @@ export default function MarketsPage() {
         />
         <SignalList
           title="Moving in markets we cover"
-          note="Flagged, and at least one deal on our board matches."
+          note="Flagged, and at least one deal in Investors matches."
           signals={covered}
           selectedId={selected.topic.id}
           onSelect={setSelectedId}
@@ -93,10 +93,10 @@ export default function MarketsPage() {
         </p>
         <p className="mt-3 text-sm text-ink-700">
           {selected.covered.length === 0 ? (
-            'No deal on our board covers this.'
+            'No deal in Investors covers this.'
           ) : (
             <>
-              On our board:{' '}
+              In Investors:{' '}
               {selected.covered.map((c, i) => (
                 <span key={c.id}>
                   {i > 0 && ', '}

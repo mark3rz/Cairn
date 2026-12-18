@@ -8,7 +8,7 @@ export default function NotFoundPage() {
       <h1 className="title text-2xl">Nothing here</h1>
       <p className="mt-2 text-sm text-ink-500">That page does not exist.</p>
       <Link to="/" className="link-primary mt-4 inline-block text-sm">
-        Back to the board
+        Back to Investors
       </Link>
     </div>
   )

@@ -12,7 +12,7 @@ import { useNow } from '../lib/useNow'
 import { useCairn } from '../store/useCairn'
 
 export default function BoardPage() {
-  usePageTitle('Board')
+  usePageTitle('Investors')
   const companies = useCairn((s) => s.companies)
   const [filters, setFilters] = useState<BoardFilterState>(DEFAULT_FILTERS)
   const now = useNow()
@@ -25,9 +25,9 @@ export default function BoardPage() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="title text-3xl">Deals</h1>
+          <h1 className="title text-3xl">Investors</h1>
           <p className="mt-1 text-sm text-ink-500">
-            {activeCount} active of {companies.length}. Every move needs a human approval.
+            Every deal in process. {activeCount} active of {companies.length}. Every move needs a human approval.
           </p>
         </div>
         <div className="text-right">

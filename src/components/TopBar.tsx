@@ -3,10 +3,10 @@ import Logo from './Logo'
 import SettingsMenu from './SettingsMenu'
 
 const NAV = [
-  { to: '/', label: 'Board', end: true },
+  { to: '/inbox', label: 'Inbox', end: false },
+  { to: '/', label: 'Investors', end: true },
   { to: '/fund', label: 'Fund', end: false },
   { to: '/markets', label: 'Markets', end: false },
-  { to: '/inbox', label: 'Inbox', end: false },
   { to: '/dev', label: 'Dev', end: false },
   { to: '/why', label: 'Why Cairn?', end: false },
   { to: '/how-to', label: 'How to use', end: false },

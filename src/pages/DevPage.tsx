@@ -98,7 +98,7 @@ export default function DevPage() {
           Investors see one agent per stage. Behind each one is a pipeline of step agents in prod, test and dev. Every Cairn
           agent here is real code: it runs on the built-in mock, or calls Claude when live agents are on (
           {liveEngine() ? `set up: ${liveEngine() === 'api' ? 'API key' : 'Claude Code login'}` : 'not set up on this computer'}). Usage and
-          feedback come from the board, and replies go back to it.
+          feedback come from the Investors view, and replies go back to it.
         </p>
         <label className="mt-2 inline-flex items-center gap-2 text-xs text-ink-700">
           <input type="checkbox" className="h-3.5 w-3.5 accent-ink-900" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} />
@@ -233,9 +233,9 @@ export default function DevPage() {
           ))}
         </ul>
         <p className="mt-2 text-xs text-ink-500">
-          See a stage agent in action from any deal on the{' '}
+          See a stage agent in action from any deal in{' '}
           <Link to="/" className="link-tertiary">
-            board
+            Investors
           </Link>
           .
         </p>

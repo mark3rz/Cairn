@@ -29,7 +29,7 @@ It is a class prototype for Topics in Advanced Management (Yale SOM), built in o
 ## 3. Scope
 
 **In scope**
-- Board, Company page, Fund view, Inbox (mocked intake), Settings menu.
+- Inbox (mocked intake), Investors (the deal board), Company page, Fund view, Settings menu.
 - Seed data: one inbound pitch email and deck, six active companies, two passed, one portfolio.
 - Upload as metadata only (no real file storage).
 - Optional live intake toggle, off by default, falls back to the mock.
@@ -114,7 +114,7 @@ Changing this model requires a decision log entry.
 
 ## 7. Screens
 
-- **Board** (`/`): one row per company. Columns: company, owner, days in process, seven stage cells. Current stage is an orange pill with "Day N in stage". Day text turns amber then red past SLA. Filters: vertical, owner, status. Search. Sort: newest, longest in process, longest in stage.
+- **Investors** (`/`, formerly Board; the second tab after Inbox): one row per company. Columns: company, owner, days in process, seven stage cells. Current stage is an orange pill with "Day N in stage". Day text turns amber then red past SLA. Filters: vertical, owner, status. Search. Sort: newest, longest in process, longest in stage.
 - **Company** (`/company/:id`): header with monogram, key numbers. Stage bar of seven stones (completed black with check, current orange and larger, future outlined). Stage panel with Documents (required checklist plus file list and upload), Summary, Next steps, Approval. Collapsible activity log.
 - **Fund** (`/fund`): five tiles (Active deals, Capital deployed vs fund size, Capital in play, Average days per stage, Pass rate), a funnel chart, a passes-by-reason chart, a table by vertical.
 - **Inbox** (`/inbox`): email on the left, extracted fields on the right. "Process with Cairn" runs the mocked intake with a short animation. User edits fields, then "Approve and create deal".
@@ -165,7 +165,7 @@ Mostly white, bold black type, one orange accent.
 - Monogram tiles: soft tint fill (peach, sand, sage, sky, lilac, stone), 2-letter bold initials in `--ink-900`.
 - Logo: three stacked rounded stones in `--ink-900`, top stone orange, wordmark "Cairn" weight 800. Inline SVG.
 - Stage stones: 20px; current 26px with `--orange-100` halo; connecting line black for completed segments, `--border` for the rest.
-- Layout: max width 1280px, top bar 56px, no sidebar, three text nav links (Board, Fund, Inbox).
+- Layout: max width 1280px, top bar 56px, no sidebar, text nav links in this order: Inbox, Investors, Fund, Markets, Dev, Why Cairn?, How to use.
 
 ## 9. Seed data (canonical)
 
@@ -240,7 +240,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 1. Inbox: show the Parcelwise email, click Process with Cairn, review fields, approve and create.
 2. Company page: show stage bar and Inbound panel, confirm and assign to advance to Screen.
-3. Board: point out days in process, days in stage, amber and red on Tessel Health.
+3. Investors: point out days in process, days in stage, amber and red on Tessel Health.
 4. Brightwell Energy at IC review: click a past stage to show the paper trail.
 5. Fund view: deployed vs fund size, funnel, pass reasons.
 6. Phase 2: on Parcelwise, run the stage agent, open a draft, accept it, add a chat note, then approve. Open the data room. Show the Reserve column and Markets.
@@ -295,6 +295,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-18 | A proposed check is clamped to the fund's check range in code, on the run and again on accept. Bank or wire details in founder material or drafts raise a flag to confirm by phone | A founder email could steer an agent to an uncapped check or plant wire details |
 | 2026-12-18 | Claude Code engine passes the system prompt in a file and the material on stdin; on Windows the JSON schema joins the prompt file. Node `^20.19.0 || >=22.12.0` required, enforced by `.npmrc` | Windows cmd.exe cannot carry multi-line arguments; Vite 8 needs this Node |
 | 2026-12-18 | Why Cairn tab: deal-flow value first, then the tested agent library as the emphasized section. Agent checks are rule checks any agent must pass (runs, cites, one deal only, own slots, ignores hidden instructions, no bank details, check in range) plus the claim answer key bundled with the example data rooms. Results are not saved; they rerun on open | Mark's idea of Cairn as a leading VC agent-eval offering; checks stay generic so the team still writes the intake answer key |
+| 2026-12-18 | Inbox is the first tab and the Board tab is renamed Investors, in the app and the docs. The route stays `/` and the code keeps the Board names | Mark asked for it; the deal flow starts in the inbox |
 
 ## 14. Open questions
 
@@ -304,6 +305,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
+- 2026-12-18: Tabs reordered to put Inbox first; Board renamed Investors everywhere a person sees it (tab, page title and heading, back links, Markets, Fund, Dev, Why Cairn?, How to use, pass dialog, docs).
 - 2026-12-18: Mock runs now say why the mock ran (Live agents off, no engine, or Claude's error) on stage run cards and intake. An expired Claude Code sign-in now says to run `claude` and /login. The engine also tolerates a warning line before the JSON, names a 5-minute timeout, and ignores the tool_use stop reason Claude Code reports for structured output. On a sign-in error it retries once without inherited Claude Code session variables (a stale token from a shell or a Claude Code session). Claude Code engine strips API credentials from its environment so runs use the person's Pro or Max plan, and checks at startup that `claude` is installed. Prompted by Mark's first live run showing "Mock agent" with no reason.
 - 2026-12-18: How to use video re-recorded on the latest main, so it shows the Why Cairn? and How to use tabs (3:22).
 - 2026-12-18: Why Cairn? tab added with the agent library and its checks (22 step agents, 556 checks in mock, all pass; a broken stand-in agent fails 5 of 6 checks, so the checks can fail). Live path checked against a stand-in API. Company creation moved to `src/lib/companyFromEmail.ts` so tests build deals the same way the inbox does.
