@@ -2,15 +2,17 @@
  * Runs the intake test bench from the command line, with the same code as Dev, Intake test bench.
  *   node scripts/bench.mjs mock
  *   node scripts/bench.mjs live     (needs an engine in .env.local)
- * Writes docs/evidence/intake-<mode>.csv and a JSON file with the filter result for each case.
+ * An optional third word names the output files, so a rerun keeps the earlier ones: node scripts/bench.mjs live live-after
+ * Writes docs/evidence/intake-<name>.csv and a JSON file with the filter result for each case.
  * Cases run one at a time. Live calls also land in logs/claude-calls.jsonl.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 
 const mode = process.argv[2]
-if (mode !== 'mock' && mode !== 'live') {
-  console.error('Usage: node scripts/bench.mjs mock|live')
+const name = process.argv[3] ?? mode
+if ((mode !== 'mock' && mode !== 'live') || !/^[\w-]+$/.test(name)) {
+  console.error('Usage: node scripts/bench.mjs mock|live [name]')
   process.exit(1)
 }
 
@@ -57,9 +59,9 @@ try {
   }
   const summary = bench.summarize(results)
   await mkdir('docs/evidence', { recursive: true })
-  await writeFile(`docs/evidence/intake-${mode}.csv`, bench.toCsv(results) + '\n')
+  await writeFile(`docs/evidence/intake-${name}.csv`, bench.toCsv(results) + '\n')
   await writeFile(
-    `docs/evidence/intake-${mode}.json`,
+    `docs/evidence/intake-${name}.json`,
     JSON.stringify({ mode, engine: mode === 'live' ? claude.liveEngine() : 'mock', startedAt, endedAt: new Date().toISOString(), summary, cases: detail }, null, 2) + '\n',
   )
   console.log(JSON.stringify(summary))

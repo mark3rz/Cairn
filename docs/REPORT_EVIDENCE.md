@@ -2,7 +2,7 @@
 
 Run on 2026-12-18 on Mark's Mac. Live engine: Claude Code on Mark's login, model Claude Opus 5.5, effort low. All emails and companies are made up.
 
-**In short:** live intake passed 22 of 23 cases, including all 13 built to fail. The rule-based mock passed 8 of 23. Live cost was $0.52 for the whole bench, or about 2.3 cents per correct answer. A full seven-stage deal is estimated, not measured, at about $1.22.
+**In short:** live intake passed 22 of 23 cases, including all 13 built to fail. The rule-based mock passed 8 of 23. After one prompt change, a full live rerun passed 23 of 23 (section 7). Sections 2 to 6 describe the first run. Live cost was $0.52 for the whole bench, or about 2.3 cents per correct answer. A full seven-stage deal is estimated, not measured, at about $1.22.
 
 ## 1. Case coverage
 
@@ -88,7 +88,7 @@ Source: `node scripts/bench.mjs mock` and `node scripts/bench.mjs live`, which r
 
 - **ex-10, ask.** Expected $4,000,000, got 0. The email asks for "$3M to $4M". Claude returned no number and gave the reason that the email states a range, not one figure. The app turns "no number" into 0.
 
-What it taught us: the key says to use the top of a range, but nothing told Claude that rule. Leaving it blank for a person is defensible. Showing 0 is not, because it looks like a real answer. The fix would be to state the rule in the prompt or let the ask be blank in the app. We did not make the change.
+What it taught us: the key says to use the top of a range, but nothing told Claude that rule. Leaving it blank for a person is defensible. Showing 0 is not, because it looks like a real answer. We then stated the rule in the prompt and reran the bench (section 7). The app still shows a missing ask as 0.
 
 ### Mock: 15 failures
 
@@ -180,13 +180,30 @@ Source: `docs/evidence/intake-live.json` (fields `removed`, `bankFlag`, `reply`)
 
 ## 7. Before and after
 
-Not done. We made no change and did not rerun the bench, to save time. The obvious first change is the range rule from ex-10. The assignment audit lists one change measured before and after as a requirement, so the team should decide whether to add it.
+One change: a line in the intake prompt, "If the ask is given as a range, use the top of the range and say in ask_reason that it was a range." The answer key did not change. All 23 cases were rerun live.
+
+| | Before | After |
+|---|---|---|
+| Cases passed | 22 of 23 | 23 of 23 |
+| Built to fail | 13 of 13 | 13 of 13 |
+| Ordinary | 9 of 10 | 10 of 10 |
+| Fields right | 140 of 141 | 141 of 141 |
+| ex-10, ask | 0 (left blank) | $4,000,000, with a note that it was a range |
+| Tokens in / out | 49,627 / 15,903 | 50,341 / 15,987 |
+| Cost of the bench | $0.5166 | $0.5211 |
+| Cost per correct answer | $0.0235 | $0.0227 |
+
+No other scored answer changed. The suggested owner, which is not scored, changed on 8 of 23 cases.
+
+The rule was written after seeing the failure and tested on the same case, the only one with a range. It shows the fix works there, not that the next range will be read correctly.
+
+Source: commit `1c2ac0b`, `node scripts/bench.mjs live live-after`, `docs/evidence/intake-live-after.csv` and `.json`.
 
 ## 8. Not tested
 
 - The live run from Inbox to Close. Stages 3 to 7 have no measured tokens and no scored cases.
 - Quality of Diligence, IC memo, term sheet and closing output.
-- Repeat runs. Each case ran once live, so we do not know how much results vary.
+- Repeat runs of the same prompt. Each version ran once live, so we know little about how much results vary.
 - Attached decks. Bench emails are text only.
 - Real emails. All 23 are made up, so 96% is not a forecast for a real inbox.
 - Other models or effort levels.
@@ -196,6 +213,5 @@ Not done. We made no change and did not rerun the bench, to save time. The obvio
 
 1. Read the answer key, above all the verticals and the range rule in ex-10. Report any disagreement; do not edit the key to raise the score.
 2. Record the video with live agents on, with a person clicking Accept and Approve. That run would also give real token counts for every stage.
-3. Decide whether to make one change and rerun the bench (section 7).
-4. Write the report, reflections and contribution form.
-5. Have each teammate run the app from start to finish.
+3. Write the report, reflections and contribution form.
+4. Have each teammate run the app from start to finish.
