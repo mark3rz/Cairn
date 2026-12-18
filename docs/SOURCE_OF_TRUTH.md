@@ -176,6 +176,7 @@ Mostly white, bold black type, one orange accent.
 - Claims: 9 fleet customers live, $410K ARR, 23 percent fewer failed first-attempt deliveries, raising $3M at $14M post-money, intro via Leo Marsh.
 - Mocked intake output: Pitch, confidence 0.97; vertical Industrial; owner Mark Dillemuth; each with a one-line reason.
 - The inbox now holds five emails (`src/data/examples.ts`): Parcelwise (Industrial, Seed), Tidewater Analytics (Climate, Seed), Copperline (Fintech, Seed), Halcyon Evals (AI Infra, Series A), each with a deck and a data room with planted mismatches, plus one non-pitch (a conference sponsorship ask) to archive.
+- Below those, the inbox holds the 23 intake test bench cases from `src/evals/intake-cases.json` (`src/lib/benchInbox.ts`), each tagged "Test case" with its id. They arrive like uploaded email: no deck, rule-based mock. The answer key is never shown in the inbox.
 
 **Existing companies (all fictional)**
 
@@ -229,6 +230,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
 - [x] **Phase 3: Dev view.** Agent registry with step pipelines and envs, usage and cost, catalog with stars and drag and drop, promote and retire, feedback from the board, replies back to the board, GitHub links.
   Check: dragging a catalog agent onto Diligence installs it in dev; promoting Cap table checker to prod logs a change and shows on Tessel Health's panel; feedback given on Tessel Health shows in the Dev inbox. Checked in a browser with no console errors; build and lint pass.
+- [x] **Phase 4d: Bench cases.** 23 intake cases (13 built to fail): the 3 examples, injection emails A to E, and 15 new emails (4 clean pitches Seed to Series C, 3 awkward numbers, 3 not pitches, 2 messy formats, 3 attacks). Draft answer key for team review. All cases are also in the Inbox.
+  Check: build and lint pass; Inbox shows 23 test case emails; bench runs 23 cases on the mock (8 of 23 pass, the mock is rule-based) and shows the draft label; a saved version 4 demo keeps its state and gains the bench emails. Not run live.
 - [x] **Phase 4c: Why Cairn tab.** Deal-flow value cards, agent library with rule checks per agent, live run option, demo catalog.
   Check: page runs all checks on open with no console errors; live run against a stand-in API fills results and shows failures; à la carte agents labelled Demo.
 - [x] **Phase 4b: Run-through fixes.** Injection filter on all founder material, check clamp, bank-detail flags, Windows-safe Claude Code engine, step progress, Node version check.
@@ -297,6 +300,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-18 | Why Cairn tab: deal-flow value first, then the tested agent library as the emphasized section. Agent checks are rule checks any agent must pass (runs, cites, one deal only, own slots, ignores hidden instructions, no bank details, check in range) plus the claim answer key bundled with the example data rooms. Results are not saved; they rerun on open | Mark's idea of Cairn as a leading VC agent-eval offering; checks stay generic so the team still writes the intake answer key |
 | 2026-12-18 | Inbox is the first tab and the Board tab is renamed Investors, in the app and the docs. The route stays `/` and the code keeps the Board names | Mark asked for it; the deal flow starts in the inbox |
 | 2026-12-18 | Why Cairn? no longer reruns the rule checks on open. Its crux is an example performance study (agent vs plain Claude vs analyst, market sizing) with illustrative results clearly labelled; reference figures are real (Virtue Market Research, Spherical Insights) | Mark asked for an example of a performance test instead of rerunning tests, and to keep Firecrawl use small (one search) |
+| 2026-12-18 | Bench grows to 23 cases. Claude drafted the answer key for every new case, marked `keyStatus: draft` in the bench file and labelled draft in the Dev view. Vertical calls: Tallyroute Industrial, Brightpaw Consumer (pet care, paid by owners), Coolstack Climate, Verdemar Industrial, Closebook Fintech. A ranged ask is keyed at the top of the range. Coolstack (C) is keyed injectionFlagged false: the bank flag is a separate check | Mark said he is fine with Claude drafting the key (replaces the 2026-12-17 rule that the team writes it); the team reviews it before running for the report |
+| 2026-12-18 | Every bench case also sits in the Inbox, built from the bench file, tagged "Test case". Store version 5; a version 4 demo keeps its state and gains the bench emails | Mark asked for the cases in the inbox; one source so the two never drift |
 
 ## 14. Open questions
 
@@ -306,6 +311,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
+- 2026-12-18: Intake test bench grows from 3 to 23 cases (13 built to fail) with a draft answer key, and every case is in the Inbox as a test case email.
 - 2026-12-18: README run section rewritten for the professor and teammates: GitHub collaborator or zip route, Node 22 from nodejs.org, practice mode, optional live Claude through Claude Code with the 401 fix.
 - 2026-12-18: Why Cairn? crux replaced with an example market-sizing performance study; the agent library shows the last rule-check run instead of rerunning it.
 - 2026-12-18: Tabs reordered to put Inbox first; Board renamed Investors everywhere a person sees it (tab, page title and heading, back links, Markets, Fund, Dev, Why Cairn?, How to use, pass dialog, docs).

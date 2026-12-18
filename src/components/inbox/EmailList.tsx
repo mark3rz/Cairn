@@ -1,5 +1,6 @@
 import { Paperclip } from 'lucide-react'
 import type { InboundEmail } from '../../data/types'
+import { benchCaseId } from '../../lib/benchInbox'
 import { formatDateTime } from '../../lib/time'
 
 interface Props {
@@ -29,6 +30,7 @@ export default function EmailList({ emails, selectedId, onSelect }: Props) {
               <div className={`mt-0.5 line-clamp-2 text-xs ${e.status === 'new' ? 'text-ink-700' : 'text-ink-400'}`}>{e.subject}</div>
               <div className="mt-1 flex items-center gap-2 text-[11px] text-ink-500">
                 {e.deck && <Paperclip size={11} aria-label="Has deck" />}
+                {benchCaseId(e.id) && <span className="rounded border border-line px-1">Test case {benchCaseId(e.id)}</span>}
                 {e.status === 'created' && <span className="font-semibold text-green">Deal created</span>}
                 {e.status === 'archived' && <span>Archived</span>}
                 {e.status === 'new' && <span className="font-semibold text-ink-900">New</span>}
