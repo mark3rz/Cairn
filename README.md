@@ -2,20 +2,57 @@
 
 Deal-flow tool for a venture fund, built for MGT 633 (Path C: a real app). A pitch email comes in, agents draft the work for each of seven stages, and a person approves every step. Fake companies and data only. The canonical spec is [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md); how it maps to the assignment is in [docs/ASSIGNMENT_AUDIT.md](docs/ASSIGNMENT_AUDIT.md).
 
-## Run it (every teammate, once, start to finish)
+## Run Cairn (professor and teammates)
 
-1. Install Node.js 22 or newer from nodejs.org (20.19 also works). Check with `node -v`. `npm install` stops with a clear message on an older version.
-2. Get the code: `git clone https://github.com/mark3rz/Cairn.git` (ask Mark for access), or unzip the submitted folder.
-3. In the folder:
+Cairn runs on your own computer. You do not need GitHub access to run it: GitHub access only gets you the files and later updates. A zip of the code works the same way.
+
+### 1. Get the code (pick one)
+
+- **GitHub (to get updates and open the agent source links in the Dev view).** The repo is private. Mark adds you at github.com/mark3rz/Cairn, Settings, Collaborators, Add people, using your GitHub username or email. Accept the email invite, then in Terminal:
+
+  ```
+  git clone https://github.com/mark3rz/Cairn.git ~/Cairn
+  ```
+
+- **Zip.** Unzip `Cairn.zip` into your home folder so the code is in `~/Cairn`. (To make the zip from the repo: `cd ~/Cairn && git pull && git archive --format=zip -o ~/Desktop/Cairn.zip HEAD`. It leaves out `node_modules`, `logs` and `.env.local`, so no login or key travels with it.)
+
+### 2. Install Node.js 22 or newer
+
+Download the LTS installer from nodejs.org and run it. No Homebrew needed. Check with `node -v` in a new Terminal window. (20.19 also works; `npm install` stops with a clear message on anything older.)
+
+### 3. Start it
 
 ```
+cd ~/Cairn
 npm install
 npm run dev
 ```
 
-4. Open the address the terminal prints, usually http://localhost:5173 (if that port is busy, Vite picks the next one). Everything works at this point on the built-in mock agents. No key needed.
+Open the address the terminal prints, usually http://localhost:5173 (if that port is busy, Vite picks the next one). Everything works now in practice mode on the built-in mock agents. No account or key needed.
 
-Data lives in your browser. Settings (top right) resets the demo, switches the current user, and turns live agents on.
+Data lives in your browser. Settings (the gear, top right) resets the demo, switches the current user, and turns live agents on.
+
+### 4. Optional: live Claude
+
+1. Install Claude Code and sign in with your own Claude plan (Pro or Max, so no separate API bill):
+
+   ```
+   npm install -g @anthropic-ai/claude-code
+   claude
+   ```
+
+   Type `/login`, sign in, then `/exit`.
+2. In the Cairn folder, tell Cairn to use it, then restart the server (Ctrl+C, then `npm run dev`):
+
+   ```
+   cd ~/Cairn
+   echo "CAIRN_ENGINE=claude-code" > .env.local
+   npm run dev
+   ```
+
+3. In the app, open Settings (the gear) and switch on **Live agents**.
+
+If a run fails with **401** or "OAuth access token is invalid", your Claude Code login expired: run `claude`, type `/login`, sign in again, `/exit`, and run the agent again. To check the login on its own, run `claude -p "say hi"`.
 
 ## Turn on real AI (live agents)
 

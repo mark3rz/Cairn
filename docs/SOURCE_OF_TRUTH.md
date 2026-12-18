@@ -312,6 +312,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 ## 15. Change log
 
 - 2026-12-18: Intake test bench grows from 3 to 23 cases (13 built to fail) with a draft answer key, and every case is in the Inbox as a test case email.
+- 2026-12-18: README run section rewritten for the professor and teammates: GitHub collaborator or zip route, Node 22 from nodejs.org, practice mode, optional live Claude through Claude Code with the 401 fix.
 - 2026-12-18: Why Cairn? crux replaced with an example market-sizing performance study; the agent library shows the last rule-check run instead of rerunning it.
 - 2026-12-18: Tabs reordered to put Inbox first; Board renamed Investors everywhere a person sees it (tab, page title and heading, back links, Markets, Fund, Dev, Why Cairn?, How to use, pass dialog, docs).
 - 2026-12-18: Mock runs now say why the mock ran (Live agents off, no engine, or Claude's error) on stage run cards and intake. An expired Claude Code sign-in now says to run `claude` and /login. The engine also tolerates a warning line before the JSON, names a 5-minute timeout, and ignores the tool_use stop reason Claude Code reports for structured output. On a sign-in error it retries once without inherited Claude Code session variables (a stale token from a shell or a Claude Code session). Claude Code engine strips API credentials from its environment so runs use the person's Pro or Max plan, and checks at startup that `claude` is installed. Prompted by Mark's first live run showing "Mock agent" with no reason.
