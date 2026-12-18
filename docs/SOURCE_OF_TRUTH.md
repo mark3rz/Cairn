@@ -230,8 +230,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
 - [x] **Phase 3: Dev view.** Agent registry with step pipelines and envs, usage and cost, catalog with stars and drag and drop, promote and retire, feedback from the board, replies back to the board, GitHub links.
   Check: dragging a catalog agent onto Diligence installs it in dev; promoting Cap table checker to prod logs a change and shows on Tessel Health's panel; feedback given on Tessel Health shows in the Dev inbox. Checked in a browser with no console errors; build and lint pass.
-- [x] **Phase 4e: Report evidence.** Answer key frozen, estimates saved, then the 23-case bench run on the mock and live. Results in `docs/REPORT_EVIDENCE.md`, raw files in `docs/evidence/`.
-  Check: mock 8 of 23, live 22 of 23 on the Claude Code engine with no fallbacks; tokens measured. Stages after intake not scored; full live deal not run. One prompt change (ranged asks use the top of the range) took live from 22 to 23 of 23. Paste-ready text for the report is in `docs/REPORT_FINDINGS.md`.
+- [x] **Phase 4e: Report evidence.** Answer key frozen, estimates saved, then the 23-case bench run on the mock and live. Results and report text are kept outside the repo.
+  Check: mock 8 of 23, live 22 of 23 on the Claude Code engine with no fallbacks; tokens measured. Stages after intake not scored; full live deal not run. One prompt change (ranged asks use the top of the range) took live from 22 to 23 of 23.
 - [x] **Phase 4d: Bench cases.** 23 intake cases (13 built to fail): the 3 examples, injection emails A to E, and 15 new emails (4 clean pitches Seed to Series C, 3 awkward numbers, 3 not pitches, 2 messy formats, 3 attacks). Draft answer key for team review. All cases are also in the Inbox.
   Check: build and lint pass; Inbox shows 23 test case emails; bench runs 23 cases on the mock (8 of 23 pass, the mock is rule-based) and shows the draft label; a saved version 4 demo keeps its state and gains the bench emails. Not run live.
 - [x] **Phase 4c: Why Cairn tab.** Deal-flow value cards, agent library with rule checks per agent, live run option, demo catalog.
@@ -307,6 +307,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 | 2026-12-18 | Answer key set to `keyStatus: final`, meaning frozen before the report runs. It does not mean a line-by-line team review. `scripts/bench.mjs` runs the same bench code from the command line | Mark asked for the quick tests the report needs; a script keeps the raw results in files |
 | 2026-12-18 | Report uses coarse estimates (small, medium, large), an estimated full-deal cost, and skips the full Parcelwise run | Mark asked for only the quick tests, with estimates allowed |
 | 2026-12-18 | Live intake reads a ranged ask as the top of the range and says so in its reason | The only live bench failure; matches the answer key. Mark said go |
+| 2026-12-18 | Report findings, estimates and bench result files stay out of the repo; `scripts/bench.mjs` writes to the git-ignored `report.local/` | Mark wants them as text to copy into the report, not in GitHub |
 
 ## 14. Open questions
 
@@ -316,8 +317,8 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
-- 2026-12-18: Ranged-ask rule in the live intake prompt, full live rerun (23 of 23), and `docs/REPORT_FINDINGS.md`.
-- 2026-12-18: Report evidence: frozen answer key, `docs/ESTIMATES.md`, `scripts/bench.mjs`, mock and live bench results, and `docs/REPORT_EVIDENCE.md`.
+- 2026-12-18: Ranged-ask rule in the live intake prompt, and full live rerun (23 of 23).
+- 2026-12-18: Report evidence: frozen answer key, `scripts/bench.mjs`, and mock and live bench runs.
 - 2026-12-18: Intake test bench grows from 3 to 23 cases (13 built to fail) with a draft answer key, and every case is in the Inbox as a test case email.
 - 2026-12-18: README run section rewritten for the professor and teammates: GitHub collaborator or zip route, Node 22 from nodejs.org, practice mode, optional live Claude through Claude Code with the 401 fix.
 - 2026-12-18: Why Cairn? crux replaced with an example market-sizing performance study; the agent library shows the last rule-check run instead of rerunning it.

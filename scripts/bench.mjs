@@ -3,7 +3,8 @@
  *   node scripts/bench.mjs mock
  *   node scripts/bench.mjs live     (needs an engine in .env.local)
  * An optional third word names the output files, so a rerun keeps the earlier ones: node scripts/bench.mjs live live-after
- * Writes docs/evidence/intake-<name>.csv and a JSON file with the filter result for each case.
+ * Writes report.local/intake-<name>.csv and a JSON file with the filter result for each case.
+ * The report.local folder is git-ignored, so results stay on this computer.
  * Cases run one at a time. Live calls also land in logs/claude-calls.jsonl.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -58,10 +59,10 @@ try {
     console.log(`${r.pass ? 'PASS' : 'FAIL'} ${c.id} [${r.source}] ${r.inputTokens}/${r.outputTokens} ${failed.join('; ')}${mode === 'live' && r.fellBack ? ` (${r.fellBack})` : ''}`)
   }
   const summary = bench.summarize(results)
-  await mkdir('docs/evidence', { recursive: true })
-  await writeFile(`docs/evidence/intake-${name}.csv`, bench.toCsv(results) + '\n')
+  await mkdir('report.local', { recursive: true })
+  await writeFile(`report.local/intake-${name}.csv`, bench.toCsv(results) + '\n')
   await writeFile(
-    `docs/evidence/intake-${name}.json`,
+    `report.local/intake-${name}.json`,
     JSON.stringify({ mode, engine: mode === 'live' ? claude.liveEngine() : 'mock', startedAt, endedAt: new Date().toISOString(), summary, cases: detail }, null, 2) + '\n',
   )
   console.log(JSON.stringify(summary))
