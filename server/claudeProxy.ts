@@ -77,6 +77,32 @@ function effortOf(r: ClaudeRequest): Effort {
   return EFFORTS.includes(r.effort as Effort) ? (r.effort as Effort) : 'medium'
 }
 
+/**
+ * The environment for `claude -p`, without API credentials, so Claude Code uses the person's own
+ * Claude subscription login (Pro or Max) and is never billed to an API key that happens to be set in the shell.
+ */
+function subscriptionEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  delete env.ANTHROPIC_API_KEY
+  delete env.ANTHROPIC_AUTH_TOKEN
+  delete env.ANTHROPIC_BASE_URL
+  return env
+}
+
+/** Checks once at startup that `claude` can be found, and says so in the terminal. */
+function checkClaudeCode(): void {
+  const windows = process.platform === 'win32'
+  const child = spawn(windows ? 'claude.cmd' : 'claude', ['--version'], { shell: windows, windowsHide: true, env: subscriptionEnv() })
+  let out = ''
+  child.stdout.on('data', (d) => (out += d))
+  child.on('error', () =>
+    console.log('  Cairn: CAIRN_ENGINE=claude-code is set, but the `claude` command was not found. Install Claude Code, run `claude` once to sign in, then restart npm run dev.'),
+  )
+  child.on('close', (code) => {
+    if (code === 0) console.log(`  Cairn: found Claude Code ${out.trim()}. Live runs use your Claude subscription login.`)
+  })
+}
+
 /** Runs one prompt through `claude -p` on the user's own Claude Code login. No tools, no session saved. */
 async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeReply> {
   const effort = effortOf(r)
@@ -96,7 +122,7 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
   const args = ['-p', '--output-format', 'json', '--model', MODEL, '--system-prompt-file', windows ? `"${systemFile}"` : systemFile, '--tools', windows ? '""' : '', '--strict-mcp-config', '--no-session-persistence', '--effort', effort]
   if (r.schema && !schemaInPrompt) args.push('--json-schema', JSON.stringify(r.schema))
   const raw = await new Promise<string>((resolve, reject) => {
-    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true })
+    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true, env: subscriptionEnv() })
     let out = ''
     let err = ''
     const timer = setTimeout(() => child.kill(), 300_000)
@@ -191,6 +217,7 @@ export function claudeProxy(env: Record<string, string | undefined>, root: strin
     name: 'cairn-claude-proxy',
     configureServer(server) {
       server.middlewares.use(handler)
+      if (engine === 'claude-code') checkClaudeCode()
       server.httpServer?.once('listening', () =>
         console.log(`  Cairn live agents: ${engine ? `on (${engine === 'api' ? 'API key' : 'Claude Code login'}), turn on in Settings` : 'off (mock agents). See README to turn on.'}`),
       )

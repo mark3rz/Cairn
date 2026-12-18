@@ -79,9 +79,15 @@ async function runIntakeInner(email: InboundEmail, live: boolean, delayMs: numbe
     } catch (err) {
       console.warn('Live intake failed, using the mock', err)
       await delay
-      return { result: mockIntake(email), fellBack: 'Live intake failed, so the mock was used.' }
+      return { result: mockIntake(email), fellBack: `Live intake failed (${err instanceof Error ? err.message : 'error'}), so the mock was used.` }
     }
   }
   await delay
-  return { result: mockIntake(email), fellBack: null }
+  return { result: mockIntake(email), fellBack: mockReason(live) }
+}
+
+/** Why the mock ran instead of Claude, in words a person can act on. */
+export function mockReason(live: boolean): string {
+  if (!hasLiveKey()) return 'Mock run: no live engine is set up on this computer, so Claude was not used. See the README, "Turn on real AI".'
+  return live ? 'Mock run.' : 'Mock run: Live agents is off. Turn it on in Settings (gear, top right) for Claude to do the work.'
 }
