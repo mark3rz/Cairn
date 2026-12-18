@@ -81,11 +81,18 @@ function effortOf(r: ClaudeRequest): Effort {
  * The environment for `claude -p`, without API credentials, so Claude Code uses the person's own
  * Claude subscription login (Pro or Max) and is never billed to an API key that happens to be set in the shell.
  */
-function subscriptionEnv(): NodeJS.ProcessEnv {
+function subscriptionEnv(clean = false): NodeJS.ProcessEnv {
   const env = { ...process.env }
   delete env.ANTHROPIC_API_KEY
   delete env.ANTHROPIC_AUTH_TOKEN
   delete env.ANTHROPIC_BASE_URL
+  // When `npm run dev` was started from inside Claude Code (or a shell that once ran it), the environment can
+  // carry that session's own token and markers. A clean run drops them so `claude` reads the login on disk or in the Keychain.
+  if (clean) {
+    for (const key of Object.keys(env)) {
+      if (key === 'CLAUDECODE' || key.startsWith('CLAUDE_CODE_') || key.startsWith('ANTHROPIC_')) delete env[key]
+    }
+  }
   return env
 }
 
@@ -138,8 +145,8 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
   )
   const args = ['-p', '--output-format', 'json', '--model', MODEL, '--system-prompt-file', windows ? `"${systemFile}"` : systemFile, '--tools', windows ? '""' : '', '--strict-mcp-config', '--no-session-persistence', '--effort', effort]
   if (r.schema && !schemaInPrompt) args.push('--json-schema', JSON.stringify(r.schema))
-  const raw = await new Promise<string>((resolve, reject) => {
-    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true, env: subscriptionEnv() })
+  const runCli = (clean: boolean) => new Promise<string>((resolve, reject) => {
+    const child = spawn(windows ? 'claude.cmd' : 'claude', args, { cwd, shell: windows, windowsHide: true, env: subscriptionEnv(clean) })
     let out = ''
     let err = ''
     let timedOut = false
@@ -158,8 +165,8 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
       else reject(new Error(err.trim() || 'claude returned nothing'))
     })
     child.stdin.end(r.user)
-  }).finally(() => rm(cwd, { recursive: true, force: true }).catch(() => undefined))
-  const res = parseCliJson(raw) as {
+  })
+  type CliResult = {
     is_error?: boolean
     subtype?: string
     result?: string
@@ -167,10 +174,22 @@ async function callClaudeCode(r: ClaudeRequest, logDir: string): Promise<ClaudeR
     stop_reason?: string | null
     usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
   }
+  const authError = (r: CliResult) => Boolean(r.is_error && /401|authenticat|oauth|invalid api key/i.test(r.result ?? ''))
+  let res: CliResult
+  try {
+    res = parseCliJson(await runCli(false)) as CliResult
+    // A sign-in error can come from a stale token inherited from the shell. Try once more with a clean environment.
+    if (authError(res)) {
+      console.warn('[cairn] Claude Code sign-in error; retrying without inherited Claude Code session variables')
+      res = parseCliJson(await runCli(true)) as CliResult
+    }
+  } finally {
+    await rm(cwd, { recursive: true, force: true }).catch(() => undefined)
+  }
   if (res.is_error) {
     const msg = res.result || 'no message'
     const signIn = /401|authenticat|oauth|log ?in|sign ?in|invalid api key/i.test(msg)
-      ? ' Your Claude Code sign-in has expired: run `claude` in Terminal, type /login, sign in, then try again.'
+      ? ' Claude Code could not sign in. Check that `claude -p "say hi"` works in the Terminal where you start npm run dev, and start npm run dev from a plain Terminal, not from inside Claude Code.'
       : ''
     throw new Error(`Claude Code reported an error${res.subtype ? ` (${res.subtype})` : ''}: ${msg}.${signIn}`)
   }
