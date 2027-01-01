@@ -1,6 +1,6 @@
 # Cairn: Source of Truth
 
-Last updated: 2026-12-17
+Last updated: 2027-01-01
 Owner: Mark Dillemuth and team
 Status: Layers 1 to 6 done. Phase 2 (stage agents, reserves, markets) built
 
@@ -35,7 +35,7 @@ It is a class prototype for Topics in Advanced Management (Yale SOM), built in o
 - Optional live intake toggle, off by default, falls back to the mock.
 - Phase 2: one agent per stage (section 5a), a company chat for context and agent instructions, an example inbox of several pitch emails each with a fake deck you can open, and example data rooms with planted mismatches.
 - Phase 2: suggested follow-on reserves per deal and in total, from editable reserve ratios by entry round. Fund size (up to $10B), check range, and each deal's round (Seed to Pre-IPO) are editable.
-- Phase 2: a Markets page that tracks 18 emerging markets (topics, each tied to a fund vertical or "outside our verticals") by daily Hacker News stories and comments, flags spikes and rising trends, and calls out flagged markets that no deal on the board covers. Headlines come from Firecrawl news search. The data is a bundled snapshot that a scheduled GitHub Action rebuilds daily (`npm run markets:refresh` by hand).
+- Phase 2: a Markets page that tracks 18 emerging markets (topics, each tied to a fund vertical or "outside our verticals") by daily Hacker News stories and comments, flags spikes and rising trends, and calls out flagged markets that no deal on the board covers. Headlines come from Firecrawl news search. The data is a bundled snapshot, rebuilt only by hand with `npm run markets:refresh`.
 - Phase 3: a Dev view (`/dev`) of every agent behind the seven stage agents. Each stage agent is a lead that runs a pipeline of step agents (Diligence runs six). Agents live in prod, test or dev; the map shows them by stage and env, with runs, kept rate, thumbs up rate, tokens, cost per run, connectors and a health flag. An à la carte catalog of agents, ranked by stars across funds, can be dragged onto a stage (it lands in dev) and promoted to test, then prod. Investors rate a run on the board (thumbs, comment, idea for a new agent); the dev team replies, links feedback to an agent, and the reply and status show back on the board. GitHub is linked through source links and pre-filled issues a person submits.
 - Phase 4 (hand-off for MGT 633, Path C): step agents are real code with a mock and a live prompt each; live calls go through a local server so no key reaches the page; email upload in the Inbox; a hidden-instruction filter; an intake test bench with an answer key; a log of every real Claude call with its text and token counts.
 
@@ -196,7 +196,7 @@ Plus two passed deals (Market, Valuation) and one earlier portfolio company ($1.
 - Connect a real inbox, calendar, and data room.
 - Cross-check numbers across deck, emails, and transcripts, flag mismatches with sources. Score both false flags and missed ones.
 - Drafted data requests and follow-ups that a human reviews and sends outside Cairn.
-- Web traffic and app download data per vertical on the Markets page; a scheduled markets refresh.
+- Web traffic and app download data per vertical on the Markets page.
 - Role-based permissions and audit export.
 - Confidentiality testing across deals: a draft for one founder must never mention another company.
 
@@ -226,7 +226,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
   Check: Parcelwise runs from email through Screen with the intake and thesis fit agents; accepting files drafts into slots and enables approve.
 - [x] **Phase 2: Reserves and fund settings.** Round per deal, reserve ratios, Reserve column and total on the board, reserves tile, Fund settings up to $10B.
   Check: changing the fund size to $10B updates the header; reserves follow the ratios.
-- [x] **Phase 2: Markets.** Emerging-market topics, daily counts, spike and rising flags, "not on our board" call-out, headlines, snapshot, refresh script, daily GitHub Action.
+- [x] **Phase 2: Markets.** Emerging-market topics, daily counts, spike and rising flags, "not on our board" call-out, headlines, snapshot, refresh script (by hand only).
   Check: page loads from the snapshot with no key; flags and covered deals show; refresh script tested against a stubbed API (the HN host is blocked in the build container). The Action runs only once merged to main.
 - [x] **Phase 3: Dev view.** Agent registry with step pipelines and envs, usage and cost, catalog with stars and drag and drop, promote and retire, feedback from the board, replies back to the board, GitHub links.
   Check: dragging a catalog agent onto Diligence installs it in dev; promoting Cap table checker to prod logs a change and shows on Tessel Health's panel; feedback given on Tessel Health shows in the Dev inbox. Checked in a browser with no console errors; build and lint pass.
@@ -256,6 +256,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 | Date | Decision | Reason |
 |---|---|---|
+| 2027-01-01 | The daily markets refresh is removed; the snapshot changes only when someone runs `npm run markets:refresh`. Supersedes the daily GitHub Action below | Mark does not want it running at all; the scheduled runs were failing |
 | 2026-12-17 | Pivot from morning-briefing agent to Jira-style deal board | One-day deadline; professor advised keeping the build from crowding out design and judgment |
 | 2026-12-17 | Name: Cairn | Memorable, one stone per stage, easy to say |
 | 2026-12-17 | Seven stages | Matches a typical fund process; Term sheet and Close kept separate |
@@ -317,6 +318,7 @@ Build in order. Do not start a layer until the previous one passes its checks.
 
 ## 15. Change log
 
+- 2027-01-01: Removed the daily markets GitHub Action and the page and README wording that said the data refreshes daily.
 - 2026-12-18: README start section rewritten for a first-time user: zip or GitHub, one step at a time, a troubleshooting table, and one section for live agents.
 - 2026-12-18: Ranged-ask rule in the live intake prompt, and full live rerun (23 of 23).
 - 2026-12-18: Report evidence: frozen answer key, `scripts/bench.mjs`, and mock and live bench runs.

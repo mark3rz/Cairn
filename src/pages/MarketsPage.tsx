@@ -37,7 +37,7 @@ export default function MarketsPage() {
       {MARKETS.simulatedThrough && (
         <p className="rounded-card border border-line-strong bg-subtle px-4 py-3 text-sm text-ink-700">
           <span className="font-bold text-ink-900">Simulated history.</span> Every point through {dayLabel(MARKETS.simulatedThrough)} is
-          made-up demo data, shaded in the chart. The first daily refresh replaces it with real counts.
+          made-up demo data, shaded in the chart. A refresh by hand replaces it with real counts.
         </p>
       )}
 
@@ -112,7 +112,7 @@ export default function MarketsPage() {
         <div className="mt-5 border-t border-line pt-4">
           <h3 className="section-heading">{selected.topic.vertical ?? 'Topic'} headlines</h3>
           {!news || news.items.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-500">No headlines yet. The daily refresh pulls them for flagged markets.</p>
+            <p className="mt-2 text-sm text-ink-500">No headlines yet. A refresh by hand pulls them for flagged markets.</p>
           ) : (
             <>
               <p className="text-xs text-ink-500">
@@ -149,7 +149,7 @@ export default function MarketsPage() {
       </section>
 
       <p className="text-xs text-ink-500">
-        {MARKETS.method} Refreshed daily by a scheduled GitHub Action, or by hand with <code className="font-mono">npm run markets:refresh</code>.
+        {MARKETS.method} Refreshed by hand with <code className="font-mono">npm run markets:refresh</code>.
       </p>
     </div>
   )
