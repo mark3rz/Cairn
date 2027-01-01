@@ -147,7 +147,7 @@ This packs only committed files, so `node_modules`, `logs` and `.env.local` stay
 
 The Markets page reads `src/data/markets.json`. It tracks 18 emerging markets (listed in `src/data/market-topics.json`) by daily Hacker News stories and comments, flags spikes and rising trends, and calls out the flagged ones no deal in Investors covers.
 
-The snapshot in the repo has simulated history, marked on the page. A GitHub Action (`.github/workflows/markets-daily.yml`) refreshes it every day at 11:00 UTC once this branch is on `main`; its first run backfills real counts. Add a `FIRECRAWL_API_KEY` repository secret for headlines. To refresh by hand, put the key in `.env.local` and run:
+The snapshot in the repo has simulated history, marked on the page. Nothing refreshes it on a schedule. To refresh it by hand with real counts, run the command below. For headlines too, put a `FIRECRAWL_API_KEY` in `.env.local` first.
 
 ```
 npm run markets:refresh
